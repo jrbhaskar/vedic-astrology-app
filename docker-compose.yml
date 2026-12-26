@@ -16,5 +16,18 @@ services:
     ports:
       - "8000:8000"
 
+  platform-api:
+    build: ./services/platform-api
+    depends_on:
+      - postgres
+      - astro-engine
+    environment:
+      Database__Provider: Postgres
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=jyotish;Username=jyotish_app;Password=${POSTGRES_PASSWORD:-change_me_local_dev}
+      AstroEngine__BaseUrl: http://astro-engine:8000
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-}
+    ports:
+      - "5080:5080"
+
 volumes:
   pgdata:

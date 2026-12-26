@@ -132,3 +132,93 @@ def test_api_places_and_matchmaking():
     m = match_resp.json()
     assert 0 <= m["total_score"] <= 36
     assert len(m["kootas"]) == 8
+
+
+def test_kp_249_table_invariant_and_prashna():
+    from app.analyzers.prashna import KP_249_TABLE
+
+    assert len(KP_249_TABLE) == 249
+    assert KP_249_TABLE[0]["number"] == 1
+    assert KP_249_TABLE[0]["sign"] == "Aries"
+    assert KP_249_TABLE[-1]["number"] == 249
+    assert KP_249_TABLE[-1]["sign"] == "Pisces"
+
+    resp = client.post("/api/v1/prashna", json={
+        "seed_number": 108,
+        "topic": "CAREER",
+        "question": "Will I get a promotion this quarter?",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+    })
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["seed_number"] == 108
+    assert data["primary_cusp"] == 10
+    assert data["verdict"] in ("YES_FAVORABLE", "CONDITIONAL_DELAYED", "CHALLENGING_NO")
+
+
+def test_shadbala_extra_dashas_bnn_sbc_narrative_and_surya():
+    resp = client.post("/api/v1/diagnose", json={
+        "full_name": "Verify Native",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Mumbai, India",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "SURYA_SIDDHANTA",
+        "as_of_date": "2026-12-26",
+    })
+    assert resp.status_code == 200
+    d = resp.json()
+
+    # Full 6-fold Shadbala
+    assert len(d["shadbala"]["planets"]) == 7
+    assert d["shadbala"]["strongest_planet"] in {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
+    for row in d["shadbala"]["planets"]:
+        assert row["total_rupas"] > 0.5
+        assert row["ratio"] > 0
+
+    # Extra dashas & chakras
+    assert d["extra_dashas"]["yogini"]["cycle_years"] == 36
+    assert d["extra_dashas"]["ashtottari"]["cycle_years"] == 108
+    assert len(d["sudarshana"]["rings"]) == 12
+
+    # BNN, SBC & Grounded Narrative
+    assert len(d["bnn"]["chains"]) == 7
+    assert len(d["sbc"]["sensitive_stars"]) == 7
+    assert d["narrative"]["mode"] == "DETERMINISTIC_GROUNDED"
+    assert len(d["narrative"]["paragraphs"]) >= 4
+
+
+def test_varshaphal_solar_return_accuracy_and_muhurta():
+    base = {
+        "full_name": "Solar Return Test",
+        "birth_date": "1990-05-15",
+        "birth_time": "09:45",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+    }
+    natal_resp = client.post("/api/v1/chart", json=base)
+    natal_sun = next(p["longitude"] for p in natal_resp.json()["natal"]["planets"] if p["name"] == "Sun")
+
+    v_resp = client.post("/api/v1/varshaphal", json={**base, "target_year": 2026})
+    assert v_resp.status_code == 200
+    vd = v_resp.json()
+    varsha_sun = next(p["longitude"] for p in vd["varsha_chart"]["planets"] if p["name"] == "Sun")
+    diff = abs((varsha_sun - natal_sun + 180.0) % 360.0 - 180.0)
+    assert diff < 0.01  # Accurate to < 0.6 arcminute!
+    assert len(vd["mudda_dasha"]) >= 1
+
+    m_resp = client.post("/api/v1/muhurta", json={
+        **base, "event_type": "BUSINESS", "start_date": "2026-12-26", "days": 10
+    })
+    assert m_resp.status_code == 200
+    md = m_resp.json()
+    assert md["days_scanned"] == 10
+    assert len(md["all_dates"]) == 10
+    assert len(md["top_dates"]) == 5
+

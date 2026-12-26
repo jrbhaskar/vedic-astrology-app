@@ -9,17 +9,25 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .analyzers.dashas_extra import compute_ashtottari_dasha, compute_sudarshana_chakra, compute_yogini_dasha
 from .analyzers.diagnosis import run_problem_diagnosis
 from .analyzers.matchmaking import compute_ashta_koota
+from .analyzers.muhurta import scan_muhurta_dates
+from .analyzers.nadi import analyze_bnn
+from .analyzers.narrative import build_grounded_narrative
 from .analyzers.paddhatis import analyze_jaimini, analyze_kp, analyze_lal_kitab
 from .analyzers.parashari import analyze_parashari
+from .analyzers.prashna import PRASHNA_TOPICS, evaluate_kp_prashna
+from .analyzers.sbc import analyze_sbc
+from .analyzers.shadbala import compute_full_shadbala
+from .analyzers.tajika import compute_varshaphal
 from .constants import AVAILABLE_SYSTEMS, LIFE_DOMAINS, SIGNS
 from .ephemeris import compute_full_ephemeris, compute_panchang, compute_sidereal_positions
 from .places import search_places
 
 app = FastAPI(
     title="Vedic Astrology Engine (Jyotish API)",
-    version="1.0.0",
+    version="2.0.0",
     description="Deterministic Swiss Ephemeris & multi-paddhati Vedic astrology calculation engine.",
 )
 
@@ -56,6 +64,25 @@ class MatchmakingRequest(BaseModel):
     partner_b: BirthData
 
 
+class VarshaphalRequest(BirthData):
+    target_year: int = Field(..., ge=1900, le=2100)
+
+
+class MuhurtaRequest(BirthData):
+    event_type: str = Field(default="GENERAL")
+    start_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    days: int = Field(default=21, ge=1, le=60)
+
+
+class PrashnaRequest(BaseModel):
+    seed_number: int = Field(..., ge=1, le=249)
+    topic: str = Field(default="CAREER")
+    question: str = Field(default="", max_length=300)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -73,9 +100,20 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         raise HTTPException(status_code=400, detail=f"Invalid birth date/time/timezone input: {exc}") from exc
 
     parashari = analyze_parashari(eph["natal"])
+    shadbala = compute_full_shadbala(eph["natal"], eph["natal_panchang"])
     kp = analyze_kp(eph["natal"], eph["transit"], eph["current_panchang"])
     jaimini = analyze_jaimini(eph["natal"], req.birth_date, eph["input"]["as_of_date"])
     lal_kitab = analyze_lal_kitab(eph["natal"])
+    bnn = analyze_bnn(eph["natal"], eph["transit"])
+    sbc = analyze_sbc(eph["natal"], eph["transit"])
+    sudarshana = compute_sudarshana_chakra(eph["natal"])
+
+    birth_utc = datetime.fromisoformat(eph["input"]["birth_utc"])
+    as_of_utc = datetime.fromisoformat(eph["input"]["as_of_utc"])
+    moon_lon = next(p["longitude"] for p in eph["natal"]["planets"] if p["name"] == "Moon")
+    yogini_dasha = compute_yogini_dasha(birth_utc, moon_lon, as_of_utc)
+    ashtottari_dasha = compute_ashtottari_dasha(birth_utc, moon_lon, as_of_utc, eph["natal"], eph["natal_panchang"])
+
     diagnosis = run_problem_diagnosis(
         eph,
         parashari,
@@ -85,9 +123,9 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         selected_domain=life_domain,
     )
 
-    return {
+    payload = {
         "meta": {
-            "engine_version": "1.0.0",
+            "engine_version": "2.0.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -98,18 +136,28 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "natal_panchang": eph["natal_panchang"],
         "current_panchang": eph["current_panchang"],
         "dashas": eph["dashas"],
+        "extra_dashas": {
+            "yogini": yogini_dasha,
+            "ashtottari": ashtottari_dasha,
+        },
         "parashari": parashari,
+        "shadbala": shadbala,
+        "sudarshana": sudarshana,
         "kp": kp,
         "jaimini": jaimini,
         "lal_kitab": lal_kitab,
+        "bnn": bnn,
+        "sbc": sbc,
         "diagnosis": diagnosis,
         "signs": SIGNS,
     }
+    payload["narrative"] = build_grounded_narrative(payload)
+    return payload
 
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "1.0.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.0.0"}
 
 
 @app.get("/api/v1/meta/systems")
@@ -117,6 +165,7 @@ def get_systems() -> dict:
     return {
         **AVAILABLE_SYSTEMS,
         "life_domains": [{"id": k, "label": v["label"]} for k, v in LIFE_DOMAINS.items()],
+        "prashna_topics": [{"id": k, "label": v[3]} for k, v in PRASHNA_TOPICS.items()],
     }
 
 
@@ -158,6 +207,59 @@ def calculate_chart(req: BirthData) -> dict:
 @app.post("/api/v1/diagnose")
 def diagnose_problems(req: DiagnoseRequest) -> dict:
     return _build_full_analysis(req, user_concern=req.user_concern, life_domain=req.life_domain)
+
+
+@app.post("/api/v1/varshaphal")
+def varshaphal(req: VarshaphalRequest) -> dict:
+    try:
+        eph = compute_full_ephemeris(
+            req.birth_date, req.birth_time, req.latitude, req.longitude,
+            req.iana_timezone, req.ayanamsa, req.node_type, req.house_system,
+        )
+        return compute_varshaphal(
+            eph["natal"], req.birth_date, req.target_year,
+            req.latitude, req.longitude, req.iana_timezone, req.ayanamsa, req.node_type,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Varshaphal calculation failed: {exc}") from exc
+
+
+@app.post("/api/v1/muhurta")
+def muhurta(req: MuhurtaRequest) -> dict:
+    try:
+        eph = compute_full_ephemeris(
+            req.birth_date, req.birth_time, req.latitude, req.longitude,
+            req.iana_timezone, req.ayanamsa, req.node_type, req.house_system,
+        )
+        moon = next(p for p in eph["natal"]["planets"] if p["name"] == "Moon")
+        return scan_muhurta_dates(
+            natal_moon_sign=moon["sign_index"],
+            natal_moon_nak_idx=moon["nakshatra_index"],
+            event_type=req.event_type,
+            start_date=req.start_date,
+            days=req.days,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            ayanamsa=req.ayanamsa,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Muhurta scan failed: {exc}") from exc
+
+
+@app.post("/api/v1/prashna")
+def prashna(req: PrashnaRequest) -> dict:
+    try:
+        return evaluate_kp_prashna(
+            seed_number=req.seed_number,
+            topic=req.topic,
+            question=req.question,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"KP Prashna failed: {exc}") from exc
 
 
 @app.post("/api/v1/matchmaking")

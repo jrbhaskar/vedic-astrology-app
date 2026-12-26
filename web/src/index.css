@@ -433,23 +433,24 @@ p {
 .tabs-bar {
   margin-top: 22px;
   display: flex;
-  gap: 6px;
+  gap: 2px;
   border-bottom: 1px solid var(--border-strong);
   overflow-x: auto;
+  scrollbar-width: thin;
   padding-bottom: 0;
 }
 
 .tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 11px 16px;
+  gap: 5px;
+  padding: 10px 9px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-sans);
-  font-size: 0.88rem;
+  font-size: 0.805rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;

@@ -5,7 +5,7 @@ interface VedicChartSvgProps {
   vargaKey: string; // 'D1' | 'D9' | 'D10' | ...
   title: string;
   subtitle?: string;
-  styleMode: 'NORTH' | 'SOUTH';
+  styleMode: 'NORTH' | 'SOUTH' | 'EAST';
   signs: { index: number; name: string; sanskrit: string; abbr: string; lord: string }[];
 }
 
@@ -88,7 +88,9 @@ export function VedicChartSvg({ chart, vargaKey, title, subtitle, styleMode, sig
             <span style={{ fontSize: '0.76rem', color: '#767d8b', marginLeft: 8 }}>{subtitle}</span>
           )}
         </div>
-        <span className="badge badge-neutral">{styleMode === 'NORTH' ? 'North Indian' : 'South Indian'}</span>
+        <span className="badge badge-neutral">
+          {styleMode === 'NORTH' ? 'North Indian' : styleMode === 'SOUTH' ? 'South Indian' : 'East Indian'}
+        </span>
       </div>
 
       {styleMode === 'NORTH' ? (
@@ -160,7 +162,7 @@ export function VedicChartSvg({ chart, vargaKey, title, subtitle, styleMode, sig
             );
           })}
         </svg>
-      ) : (
+      ) : styleMode === 'SOUTH' ? (
         <svg viewBox="0 0 400 400" className="chart-svg" role="img" aria-label={title}>
           <rect x="4" y="4" width="392" height="392" fill="#fdfaf3" stroke="#b9a98f" strokeWidth="2" rx="4" />
           {/* Center box info */}
@@ -207,6 +209,86 @@ export function VedicChartSvg({ chart, vargaKey, title, subtitle, styleMode, sig
                     y={y + 42 + rIdx * 17}
                     textAnchor="middle"
                     fontSize="12"
+                    fontFamily="JetBrains Mono, monospace"
+                    fontWeight="600"
+                  >
+                    {row.map((item, iIdx) => (
+                      <tspan key={item.label} fill={item.color}>
+                        {iIdx > 0 ? ' ' : ''}
+                        {item.label}
+                        <title>{item.tooltip}</title>
+                      </tspan>
+                    ))}
+                  </text>
+                ))}
+              </g>
+            );
+          })}
+        </svg>
+      ) : (
+        <svg viewBox="0 0 400 400" className="chart-svg" role="img" aria-label={title}>
+          <rect x="4" y="4" width="392" height="392" fill="#fdfaf3" stroke="#b9a98f" strokeWidth="2" rx="4" />
+          {/* 3x3 Grid */}
+          <line x1="134" y1="4" x2="134" y2="396" stroke="#b9a98f" strokeWidth="1.4" />
+          <line x1="266" y1="4" x2="266" y2="396" stroke="#b9a98f" strokeWidth="1.4" />
+          <line x1="4" y1="134" x2="396" y2="134" stroke="#b9a98f" strokeWidth="1.4" />
+          <line x1="4" y1="266" x2="396" y2="266" stroke="#b9a98f" strokeWidth="1.4" />
+          {/* Corner diagonals (Bengali / Odia fixed-sign convention) */}
+          <line x1="4" y1="4" x2="134" y2="134" stroke="#b9a98f" strokeWidth="1.2" />
+          <line x1="396" y1="4" x2="266" y2="134" stroke="#b9a98f" strokeWidth="1.2" />
+          <line x1="4" y1="396" x2="134" y2="266" stroke="#b9a98f" strokeWidth="1.2" />
+          <line x1="396" y1="396" x2="266" y2="266" stroke="#b9a98f" strokeWidth="1.2" />
+          {/* Center box */}
+          <rect x="134" y="134" width="132" height="132" fill="#f7f1e6" stroke="#b9a98f" strokeWidth="1.2" />
+          <text x="200" y="190" textAnchor="middle" fontFamily="Cormorant Garamond, serif" fontSize="22" fontWeight="700" fill="#1b2230">
+            {vargaKey}
+          </text>
+          <text x="200" y="212" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="11" fill="#6e3d11" fontWeight="600">
+            {signs[lagnaSign]?.name}
+          </text>
+          <text x="200" y="229" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="9.5" fill="#767d8b">
+            East Indian
+          </text>
+
+          {([
+            { s: 0, x: 200, y: 69, lx: 200, ly: 20 },
+            { s: 1, x: 96, y: 46, lx: 112, ly: 20 },
+            { s: 2, x: 42, y: 94, lx: 22, ly: 120 },
+            { s: 3, x: 69, y: 200, lx: 22, ly: 152 },
+            { s: 4, x: 42, y: 306, lx: 22, ly: 284 },
+            { s: 5, x: 96, y: 356, lx: 112, ly: 382 },
+            { s: 6, x: 200, y: 331, lx: 200, ly: 382 },
+            { s: 7, x: 304, y: 356, lx: 288, ly: 382 },
+            { s: 8, x: 358, y: 306, lx: 378, ly: 284 },
+            { s: 9, x: 331, y: 200, lx: 378, ly: 152 },
+            { s: 10, x: 358, y: 94, lx: 378, ly: 120 },
+            { s: 11, x: 304, y: 46, lx: 288, ly: 20 },
+          ]).map((cell) => {
+            const items = bySign[cell.s];
+            const isLagna = cell.s === lagnaSign;
+            const rows = chunkItems(items, 2);
+            const startY = cell.y - ((rows.length - 1) * 14) / 2;
+            return (
+              <g key={cell.s}>
+                <text
+                  x={cell.lx}
+                  y={cell.ly}
+                  textAnchor="middle"
+                  fontSize="9"
+                  fontFamily="Inter, sans-serif"
+                  fontWeight={isLagna ? '700' : '600'}
+                  fill={isLagna ? '#a65e1e' : '#8c7a60'}
+                >
+                  {signs[cell.s]?.abbr}
+                </text>
+                {rows.map((row, rIdx) => (
+                  <text
+                    key={rIdx}
+                    x={cell.x}
+                    y={startY + rIdx * 15}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize="11.2"
                     fontFamily="JetBrains Mono, monospace"
                     fontWeight="600"
                   >

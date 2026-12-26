@@ -203,6 +203,85 @@ export interface AnalysisResponse {
     yogas: { name: string; category: string; strength: string; rule: string; effect: string }[];
     doshas: { name: string; present: boolean; severity: string; details: string; cancellations: string[]; note: string }[];
   };
+  shadbala?: {
+    planets: {
+      planet: string;
+      sthana_bala: number;
+      dig_bala: number;
+      kala_bala: number;
+      cheshta_bala: number;
+      naisargika_bala: number;
+      drik_bala: number;
+      total_shashtiamsas: number;
+      total_rupas: number;
+      required_rupas: number;
+      ratio: number;
+      ishta_phala: number;
+      kashta_phala: number;
+      tier: string;
+    }[];
+    strongest_planet: string;
+    weakest_planet: string;
+    note: string;
+  };
+  extra_dashas?: {
+    yogini: {
+      cycle_years: number;
+      birth_yogini: string;
+      active: { yogini: string; lord: string; start: string; end: string; years: number };
+      periods: { yogini: string; lord: string; start: string; end: string; years: number; is_active: boolean }[];
+    };
+    ashtottari: {
+      cycle_years: number;
+      classically_applicable: boolean;
+      applicability_note: string;
+      active: { lord: string; start: string; end: string; years: number };
+      periods: { lord: string; start: string; end: string; years: number; is_active: boolean }[];
+    };
+  };
+  sudarshana?: {
+    rings: {
+      house: number;
+      lagna_sign: string;
+      lagna_planets: string[];
+      moon_sign: string;
+      moon_planets: string[];
+      sun_sign: string;
+      sun_planets: string[];
+    }[];
+  };
+  bnn?: {
+    method: string;
+    note: string;
+    chains: {
+      karaka: string;
+      role: string;
+      natal_sign: string;
+      element: string;
+      trine_1_5_9: { planet: string; sign: string; house_rel: number; position: string }[];
+      insights: string[];
+      transit_triggers: string[];
+    }[];
+  };
+  sbc?: {
+    janma_nakshatra: string;
+    malefic_vedha_count: number;
+    benefic_vedha_count: number;
+    summary: string;
+    sensitive_stars: {
+      label: string;
+      nakshatra: string;
+      meaning: string;
+      hits: { transit_planet: string; from_nakshatra: string; polarity: string }[];
+    }[];
+    note: string;
+  };
+  narrative?: {
+    mode: string;
+    headline: string;
+    paragraphs: string[];
+    disclaimer: string;
+  };
   kp: {
     cusps: { cusp: number; longitude: number; sign: string; dms: string; sign_lord: string; star_lord: string; sub_lord: string; sub_sub_lord: string }[];
     planet_significators: Record<string, { bhava: number; star_lord: string; sub_lord: string; signifies_houses: number[] }>;
@@ -269,6 +348,63 @@ export interface MatchmakingResult {
   verdict: string;
   mangal_comparison: string;
   kootas: { name: string; max: number; score: number; note: string }[];
+  disclaimer: string;
+}
+
+export interface VarshaphalResult {
+  target_year: number;
+  completed_years: number;
+  solar_return_local: string;
+  varsha_lagna: string;
+  varsha_lagna_lord: string;
+  muntha: { sign: string; house_in_varsha: number; lord: string; verdict: string };
+  varshesh: string;
+  varsha_chart: ChartSnapshot;
+  tajika_yogas: { name: string; pair: string; aspect: string; orb_deg: number; effect: string }[];
+  mudda_dasha: { lord: string; days: number; start: string; end: string; is_active: boolean }[];
+}
+
+export interface MuhurtaResult {
+  event_type: string;
+  start_date: string;
+  days_scanned: number;
+  top_dates: MuhurtaDay[];
+  all_dates: MuhurtaDay[];
+  note: string;
+}
+
+export interface MuhurtaDay {
+  date: string;
+  weekday: string;
+  score: number;
+  verdict: string;
+  tithi: string;
+  nakshatra: string;
+  yoga: string;
+  karana: string;
+  tarabala: string;
+  chandrabala_house: number;
+  abhijit_muhurta: string;
+  rahu_kaal: string;
+  flags: string[];
+}
+
+export interface PrashnaResult {
+  seed_number: number;
+  horary_ascendant: { longitude: number; sign: string; dms: string; star_lord: string; sub_lord: string };
+  topic: string;
+  topic_label: string;
+  question: string;
+  primary_cusp: number;
+  cuspal_sub_lord: string;
+  sub_lord_signified: number[];
+  support_hits: number[];
+  oppose_hits: number[];
+  moon_confirms: boolean;
+  ruling_planets: string[];
+  verdict: string;
+  verdict_label: string;
+  summary: string;
   disclaimer: string;
 }
 

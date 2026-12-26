@@ -18,10 +18,11 @@ import {
 import { analyzeHoroscope, fetchSystemsMeta } from './api';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
+import { ToolsTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
 import type { AnalysisResponse, BirthInput, PlaceItem, SystemsMeta } from './types';
 
-type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'matchmaking';
+type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'matchmaking';
 
 const STORAGE_KEY = 'jyotish_studio_saved_profiles_v1';
 
@@ -96,10 +97,10 @@ export function App() {
   const [savedProfiles, setSavedProfiles] = useState<BirthInput[]>(() => loadSavedProfiles());
   const [showCustomCoords, setShowCustomCoords] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
-  const [chartStyle, setChartStyle] = useState<'NORTH' | 'SOUTH'>('NORTH');
+  const [chartStyle, setChartStyle] = useState<'NORTH' | 'SOUTH' | 'EAST'>('NORTH');
   const [compareVarga, setCompareVarga] = useState<string>('D9');
   const [remedyFilter, setRemedyFilter] = useState<string>('ALL');
-  const [paddhatiSubTab, setPaddhatiSubTab] = useState<'KP' | 'JAIMINI' | 'LAL_KITAB' | 'ROADMAP'>('KP');
+  const [paddhatiSubTab, setPaddhatiSubTab] = useState<'KP' | 'JAIMINI' | 'LAL_KITAB' | 'BNN' | 'SBC' | 'ROADMAP'>('KP');
   const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
   const [selectedMdIndex, setSelectedMdIndex] = useState<number | null>(null);
   const [selectedAdIndex, setSelectedAdIndex] = useState<number | null>(null);
@@ -363,6 +364,8 @@ export function App() {
                 <option value="KP_NEW">KP New (VP291)</option>
                 <option value="RAMAN">B.V. Raman</option>
                 <option value="YUKTESWAR">Sri Yukteswar</option>
+                <option value="SURYA_SIDDHANTA">Surya Siddhanta</option>
+                <option value="PUSHYA_PAKSHA">Pushya Paksha</option>
               </select>
             </div>
 
@@ -461,7 +464,8 @@ export function App() {
           { id: 'remedies', label: 'Remedies (Upayas)', icon: ShieldAlert },
           { id: 'charts', label: 'Charts, SAV & Yogas', icon: Compass },
           { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
-          { id: 'paddhatis', label: 'KP · Jaimini · Lal Kitab', icon: BookOpen },
+          { id: 'paddhatis', label: 'KP · Jaimini · Nadi · SBC', icon: BookOpen },
+          { id: 'tools', label: 'Varshaphal · Muhurta · Prashna', icon: Sparkles },
           { id: 'matchmaking', label: 'Matchmaking', icon: HeartHandshake },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -491,6 +495,21 @@ export function App() {
 
       {activeTab === 'overview' && data && (
         <div className="section-stack">
+          {/* Grounded Executive Narrative */}
+          {data.narrative && (
+            <div className="panel" style={{ borderLeft: '3px solid var(--accent)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                <h3>{data.narrative.headline}</h3>
+                <span className="badge badge-neutral">Deterministic Summary</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                {data.narrative.paragraphs.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Quick Context Alert */}
           {(data.diagnosis.gochara.sade_sati.active || data.diagnosis.gochara.dhaiya) && (
             <div className="notice notice-warn">
@@ -756,6 +775,9 @@ export function App() {
                   <button type="button" className={`btn btn-sm ${chartStyle === 'SOUTH' ? 'btn-primary' : ''}`} onClick={() => setChartStyle('SOUTH')}>
                     South Indian
                   </button>
+                  <button type="button" className={`btn btn-sm ${chartStyle === 'EAST' ? 'btn-primary' : ''}`} onClick={() => setChartStyle('EAST')}>
+                    East Indian
+                  </button>
                 </div>
                 <select
                   aria-label="Select divisional chart"
@@ -857,6 +879,59 @@ export function App() {
               </table>
             </div>
           </div>
+
+          {/* Full 6-Fold Shadbala (Rupas) */}
+          {data.shadbala && (
+            <div className="panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                <h3>Classical 6-Fold Shadbala (Shashtiamsas &amp; Rupas)</h3>
+                <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                  Strongest: <strong>{data.shadbala.strongest_planet}</strong> · Weakest: <strong>{data.shadbala.weakest_planet}</strong>
+                </span>
+              </div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Planet</th>
+                      <th>Sthana</th>
+                      <th>Dig</th>
+                      <th>Kala</th>
+                      <th>Cheshta</th>
+                      <th>Naisargika</th>
+                      <th>Drik</th>
+                      <th>Total (Rupas)</th>
+                      <th>Min Req</th>
+                      <th>Ratio</th>
+                      <th>Ishta / Kashta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.shadbala.planets.map((s) => (
+                      <tr key={s.planet}>
+                        <td><strong>{s.planet}</strong></td>
+                        <td className="mono">{s.sthana_bala}</td>
+                        <td className="mono">{s.dig_bala}</td>
+                        <td className="mono">{s.kala_bala}</td>
+                        <td className="mono">{s.cheshta_bala}</td>
+                        <td className="mono">{s.naisargika_bala}</td>
+                        <td className="mono">{s.drik_bala}</td>
+                        <td className="mono"><strong>{s.total_rupas.toFixed(2)}</strong></td>
+                        <td className="mono" style={{ color: 'var(--ink-muted)' }}>{s.required_rupas.toFixed(1)}</td>
+                        <td>
+                          <span className={`badge ${s.tier === 'STRONG' ? 'badge-support' : s.tier === 'SUFFICIENT' ? 'badge-watch' : 'badge-moderate'}`}>
+                            {s.ratio.toFixed(2)}×
+                          </span>
+                        </td>
+                        <td className="mono" style={{ fontSize: '0.78rem' }}>{s.ishta_phala} / {s.kashta_phala}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: 8 }}>{data.shadbala.note}</p>
+            </div>
+          )}
 
           {/* SAV Distribution + Yogas & Doshas */}
           <div className="panel">
@@ -1048,6 +1123,78 @@ export function App() {
               </table>
             </div>
           </div>
+
+          {/* Yogini & Ashtottari Dashas */}
+          {data.extra_dashas && (
+            <div className="two-col">
+              <div className="panel">
+                <h3 style={{ marginBottom: 4 }}>Yogini Dasha (36-Year Cycle)</h3>
+                <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginBottom: 10 }}>
+                  Birth Yogini: <strong>{data.extra_dashas.yogini.birth_yogini}</strong> · Active:{' '}
+                  <strong>{data.extra_dashas.yogini.active.yogini} ({data.extra_dashas.yogini.active.lord})</strong>
+                </p>
+                <div className="table-wrap" style={{ maxHeight: 260, overflowY: 'auto' }}>
+                  <table className="data-table">
+                    <thead><tr><th>Yogini (Lord)</th><th>Years</th><th>Period</th></tr></thead>
+                    <tbody>
+                      {data.extra_dashas.yogini.periods.slice(0, 12).map((p, i) => (
+                        <tr key={i} style={p.is_active ? { background: 'var(--support-soft)' } : undefined}>
+                          <td><strong>{p.yogini}</strong> ({p.lord}) {p.is_active && <span className="badge badge-support">Active</span>}</td>
+                          <td className="mono">{p.years}</td>
+                          <td className="mono" style={{ fontSize: '0.78rem' }}>{p.start} → {p.end}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="panel">
+                <h3 style={{ marginBottom: 4 }}>Ashtottari Dasha (108-Year Cycle)</h3>
+                <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginBottom: 10 }}>
+                  {data.extra_dashas.ashtottari.applicability_note}
+                </p>
+                <div className="table-wrap" style={{ maxHeight: 260, overflowY: 'auto' }}>
+                  <table className="data-table">
+                    <thead><tr><th>Lord</th><th>Years</th><th>Period</th></tr></thead>
+                    <tbody>
+                      {data.extra_dashas.ashtottari.periods.map((p, i) => (
+                        <tr key={i} style={p.is_active ? { background: 'var(--support-soft)' } : undefined}>
+                          <td><strong>{p.lord}</strong> {p.is_active && <span className="badge badge-support">Active</span>}</td>
+                          <td className="mono">{p.years}</td>
+                          <td className="mono" style={{ fontSize: '0.78rem' }}>{p.start} → {p.end}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sudarshana Chakra (Lagna + Moon + Sun overlay) */}
+          {data.sudarshana && (
+            <div className="panel">
+              <h3 style={{ marginBottom: 8 }}>Sudarshana Chakra (Synchronized Lagna · Moon · Sun Overlay)</h3>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr><th>House</th><th>From Lagna</th><th>From Moon</th><th>From Sun</th></tr>
+                  </thead>
+                  <tbody>
+                    {data.sudarshana.rings.map((r) => (
+                      <tr key={r.house}>
+                        <td className="mono"><strong>H{r.house}</strong></td>
+                        <td>{r.lagna_sign} <span className="mono" style={{ color: 'var(--accent-ink)', marginLeft: 6 }}>{r.lagna_planets.join(' ')}</span></td>
+                        <td>{r.moon_sign} <span className="mono" style={{ color: 'var(--watch)', marginLeft: 6 }}>{r.moon_planets.join(' ')}</span></td>
+                        <td>{r.sun_sign} <span className="mono" style={{ color: 'var(--moderate)', marginLeft: 6 }}>{r.sun_planets.join(' ')}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1058,6 +1205,8 @@ export function App() {
               { id: 'KP', label: 'KP (Krishnamurti Paddhati)' },
               { id: 'JAIMINI', label: 'Jaimini Upadesha Sutras' },
               { id: 'LAL_KITAB', label: 'Lal Kitab' },
+              { id: 'BNN', label: 'Bhrigu Nandi Nadi (BNN)' },
+              { id: 'SBC', label: 'Sarvatobhadra Chakra' },
               { id: 'ROADMAP', label: 'All Siddhantas & Roadmap' },
             ].map((s) => (
               <button
@@ -1224,6 +1373,92 @@ export function App() {
             </div>
           )}
 
+          {paddhatiSubTab === 'BNN' && data.bnn && (
+            <div className="section-stack" style={{ marginTop: 0 }}>
+              <div className="notice">{data.bnn.note}</div>
+              <div className="two-col">
+                {data.bnn.chains.map((ch) => (
+                  <div key={ch.karaka} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3>{ch.karaka}</h3>
+                      <span className="badge badge-accent">{ch.natal_sign} · {ch.element}</span>
+                    </div>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{ch.role}</p>
+                    <p style={{ fontSize: '0.82rem' }}>
+                      <strong>1-5-9 Trine Links:</strong>{' '}
+                      {ch.trine_1_5_9.length > 0
+                        ? ch.trine_1_5_9.map((t) => `${t.planet} (${t.sign})`).join(', ')
+                        : 'None'}
+                    </p>
+                    {ch.insights.map((ins, i) => (
+                      <p key={i} style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>• {ins}</p>
+                    ))}
+                    {ch.transit_triggers.map((tt, i) => (
+                      <div key={i} className="badge badge-watch" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>
+                        {tt}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {paddhatiSubTab === 'SBC' && data.sbc && (
+            <div className="section-stack" style={{ marginTop: 0 }}>
+              <div className="three-col">
+                <div className="stat-tile">
+                  <div className="stat-label">Janma Nakshatra (28-ring)</div>
+                  <div className="stat-value">{data.sbc.janma_nakshatra}</div>
+                  <div className="stat-sub">Includes classical Abhijit Nakshatra</div>
+                </div>
+                <div className="stat-tile">
+                  <div className="stat-label">Current Vedha Balance</div>
+                  <div className="stat-value">
+                    <span style={{ color: 'var(--support)' }}>{data.sbc.benefic_vedha_count} Benefic</span>
+                    {' · '}
+                    <span style={{ color: 'var(--friction)' }}>{data.sbc.malefic_vedha_count} Malefic</span>
+                  </div>
+                  <div className="stat-sub">{data.sbc.summary}</div>
+                </div>
+                <div className="stat-tile">
+                  <div className="stat-label">System Note</div>
+                  <div className="stat-sub">{data.sbc.note}</div>
+                </div>
+              </div>
+              <div className="panel">
+                <h3 style={{ marginBottom: 10 }}>Sensitive Stars &amp; Active Vedha Piercings</h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Reference</th><th>Nakshatra</th><th>Theme</th><th>Active Vedha From</th></tr></thead>
+                    <tbody>
+                      {data.sbc.sensitive_stars.map((st) => (
+                        <tr key={st.label}>
+                          <td><strong>{st.label}</strong></td>
+                          <td>{st.nakshatra}</td>
+                          <td style={{ color: 'var(--ink-secondary)', fontSize: '0.82rem' }}>{st.meaning}</td>
+                          <td>
+                            {st.hits.length === 0 ? (
+                              <span className="badge badge-neutral">Clear</span>
+                            ) : (
+                              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                                {st.hits.map((h, i) => (
+                                  <span key={i} className={`badge ${h.polarity === 'BENEFIC' ? 'badge-support' : 'badge-friction'}`}>
+                                    {h.transit_planet} ({h.from_nakshatra})
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
           {paddhatiSubTab === 'ROADMAP' && meta && (
             <div className="two-col">
               <div className="panel">
@@ -1258,6 +1493,14 @@ export function App() {
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'tools' && (
+        <ToolsTab
+          form={form}
+          chartStyle={chartStyle}
+          signs={data?.signs ?? []}
+        />
       )}
 
       {activeTab === 'matchmaking' && <MatchmakingTab />}

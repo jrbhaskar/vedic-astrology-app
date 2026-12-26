@@ -1,4 +1,13 @@
-import type { AnalysisResponse, BirthInput, MatchmakingResult, PlaceItem, SystemsMeta } from './types';
+import type {
+  AnalysisResponse,
+  BirthInput,
+  MatchmakingResult,
+  MuhurtaResult,
+  PlaceItem,
+  PrashnaResult,
+  SystemsMeta,
+  VarshaphalResult,
+} from './types';
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -37,5 +46,38 @@ export function runMatchmaking(partnerA: BirthInput, partnerB: BirthInput): Prom
   return requestJson('/api/v1/matchmaking', {
     method: 'POST',
     body: JSON.stringify({ partner_a: partnerA, partner_b: partnerB }),
+  });
+}
+
+export function fetchVarshaphal(payload: BirthInput, targetYear: number): Promise<VarshaphalResult> {
+  return requestJson('/api/v1/varshaphal', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, target_year: targetYear }),
+  });
+}
+
+export function fetchMuhurta(
+  payload: BirthInput,
+  eventType: string,
+  startDate: string,
+  days: number,
+): Promise<MuhurtaResult> {
+  return requestJson('/api/v1/muhurta', {
+    method: 'POST',
+    body: JSON.stringify({ ...payload, event_type: eventType, start_date: startDate, days }),
+  });
+}
+
+export function fetchPrashna(params: {
+  seed_number: number;
+  topic: string;
+  question: string;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+}): Promise<PrashnaResult> {
+  return requestJson('/api/v1/prashna', {
+    method: 'POST',
+    body: JSON.stringify(params),
   });
 }

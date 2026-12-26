@@ -374,8 +374,8 @@ LIFE_DOMAINS = {
 AVAILABLE_SYSTEMS = {
     "siddhantas": [
         {"id": "DRIK", "name": "Drik Siddhanta (Drigganita)", "status": "ACTIVE", "description": "Modern observational ephemeris via Swiss Ephemeris"},
-        {"id": "SURYA", "name": "Surya Siddhanta", "status": "PLANNED", "description": "Classical epicycle astronomical treatise (Phase 4)"},
-        {"id": "VAKYA", "name": "Vakya Siddhanta", "status": "PLANNED", "description": "Traditional Tamil/Kerala formulaic Panchang (Phase 4)"},
+        {"id": "SURYA", "name": "Surya Siddhanta (Ayanamsa Mode)", "status": "ACTIVE", "description": "Selectable SIDM_SURYASIDDHANTA reference frame via Swiss Ephemeris"},
+        {"id": "VAKYA", "name": "Vakya Siddhanta", "status": "PLANNED", "description": "Historical Tamil/Kerala mnemonic table Panchang (optional archival plugin)"},
     ],
     "ayanamsas": [
         {"id": "LAHIRI", "name": "Lahiri (Chitrapaksha)", "status": "ACTIVE"},
@@ -384,18 +384,21 @@ AVAILABLE_SYSTEMS = {
         {"id": "KP_NEW", "name": "Krishnamurti (KP New / VP291)", "status": "ACTIVE"},
         {"id": "RAMAN", "name": "B.V. Raman", "status": "ACTIVE"},
         {"id": "YUKTESWAR", "name": "Sri Yukteswar", "status": "ACTIVE"},
+        {"id": "SURYA_SIDDHANTA", "name": "Surya Siddhanta", "status": "ACTIVE"},
+        {"id": "PUSHYA_PAKSHA", "name": "Pushya Paksha", "status": "ACTIVE"},
         {"id": "FAGAN_BRADLEY", "name": "Fagan-Bradley", "status": "ACTIVE"},
     ],
     "paddhatis": [
-        {"id": "PARASHARI", "name": "Parashari (BPHS)", "status": "ACTIVE", "description": "D1-D60, Shadbala-index, Ashtakavarga, Vimshottari, Yogas & Doshas"},
+        {"id": "PARASHARI", "name": "Parashari (BPHS)", "status": "ACTIVE", "description": "D1-D60, 6-fold Shadbala (Rupas), Ashtakavarga, Vimshottari/Yogini/Ashtottari, Yogas & Doshas"},
         {"id": "KP", "name": "KP (Krishnamurti Paddhati)", "status": "ACTIVE", "description": "Placidus cusps, Star/Sub/Sub-Sub Lords, Significators, Ruling Planets"},
         {"id": "JAIMINI", "name": "Jaimini Upadesha Sutras", "status": "ACTIVE", "description": "Chara Karakas, Arudha Lagna, Upapada, Karakamsha, Chara Dasha"},
         {"id": "LAL_KITAB", "name": "Lal Kitab", "status": "ACTIVE", "description": "Kaal Purush house map, Pacca Ghar, Rins & practical Upayas"},
         {"id": "MATCHMAKING", "name": "Ashta Koota (Gun Milan)", "status": "ACTIVE", "description": "36-point compatibility + Nadi/Bhakoot cancellation + Mangal check"},
-        {"id": "TAJIKA", "name": "Tajika / Varshaphal", "status": "PLANNED", "description": "Solar Return, Muntha, Varshesh, Mudda Dasha (Phase 3)"},
-        {"id": "BNN", "name": "Bhrigu Nandi Nadi (BNN)", "status": "PLANNED", "description": "Directional trine combinations & Karaka transits (Phase 4)"},
-        {"id": "PRASHNA", "name": "Prashna (Horary 1-249)", "status": "PLANNED", "description": "KP Horary & Kerala Ashtamangala (Phase 4)"},
-        {"id": "MUHURTA", "name": "Muhurta Scanner", "status": "PLANNED", "description": "Tarabala, Chandrabala, event date finder (Phase 3)"},
-        {"id": "SBC", "name": "Sarvatobhadra Chakra", "status": "PLANNED", "description": "9x9 Vedha sensitivity grid (Phase 4)"},
+        {"id": "TAJIKA", "name": "Tajika / Varshaphal", "status": "ACTIVE", "description": "Exact Solar Return, Muntha, Varshesh, Tajika Yogas, Mudda Dasha"},
+        {"id": "MUHURTA", "name": "Muhurta Scanner", "status": "ACTIVE", "description": "Tarabala, Chandrabala, Abhijit Muhurta, Rahu Kaal, Bhadra/Panchak scanner"},
+        {"id": "BNN", "name": "Bhrigu Nandi Nadi (BNN)", "status": "ACTIVE", "description": "Directional trine combinations (1-5-9) & Karaka transit triggers"},
+        {"id": "PRASHNA", "name": "Prashna (KP Horary 1–249)", "status": "ACTIVE", "description": "Classical 249-entry sub-lord table & Cuspal Sub-Lord verdict"},
+        {"id": "SBC", "name": "Sarvatobhadra Chakra", "status": "ACTIVE", "description": "28-Nakshatra (incl. Abhijit) Vedha sensitivity grid"},
+        {"id": "SUDARSHANA", "name": "Sudarshana Chakra", "status": "ACTIVE", "description": "Synchronized Lagna + Moon + Sun 3-ring house overlay"},
     ],
 }
