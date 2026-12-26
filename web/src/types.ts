@@ -789,6 +789,48 @@ export interface FullPanchangData {
     raja_of_year: string;
     mantri_of_year: string;
   };
+  countdowns?: {
+    next_purnimanta_month: {
+      current_name: string;
+      next_name: string;
+      date: string;
+      boundary_time: string;
+      days_left: number;
+      label: string;
+    };
+    next_amanta_month: {
+      current_name: string;
+      next_name: string;
+      date: string;
+      boundary_time: string;
+      days_left: number;
+      label: string;
+    };
+    next_solar_month: {
+      current_name: string;
+      next_name: string;
+      date: string;
+      boundary_time: string;
+      days_left: number;
+      label: string;
+    };
+    next_lunar_new_year: {
+      current_vikram: number;
+      next_vikram: number;
+      next_shaka: number;
+      next_samvatsara: string;
+      date: string;
+      boundary_time: string;
+      days_left: number;
+      label: string;
+    };
+    next_solar_new_year: {
+      date: string;
+      boundary_time: string;
+      days_left: number;
+      label: string;
+    };
+  };
   pancha_anga: {
     tithi: { index: number; name: string; paksha: string; end_time: string; next_name: string };
     nakshatra: {

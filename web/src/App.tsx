@@ -343,61 +343,63 @@ export function App() {
 
   return (
     <>
-      {/* Drik-Panchang-Inspired Masthead */}
+      {/* Saffron-Wall Masthead with Floating Pill Controls */}
       <header className="dp-masthead">
         <div className="dp-masthead-inner">
           <button
             type="button"
             className="dp-brand"
-            onClick={() => handleNavRoute({ tab: 'home' })}
+            onClick={() => handleNavRoute({ tab: 'home' }, 'home')}
             aria-label="Go to Almanac Home"
           >
             <div className="dp-emblem" aria-hidden="true">
-              <Sun size={26} />
+              <Sun size={22} />
             </div>
             <div>
               <div className="dp-brand-title">Jyotish Studio</div>
-              <div className="dp-brand-sub">Online Vedic Panchang, Hindu Calendar &amp; Multi-Paddhati Jyotish</div>
+              <div className="dp-brand-sub">Daily Panchang · Hindu Calendar · Jyotish</div>
             </div>
           </button>
 
           <div className="header-actions no-print">
-            <div className="dp-clock-box" title="Local live clock for selected Almanac city">
-              <Clock size={16} color="#8c1d18" />
+            <div className="dp-clock-box" title="Local live clock for selected city">
+              <Clock size={14} color="#a3171d" />
               <div>
                 <div className="dp-clock-time">{headerTime}</div>
                 <div className="dp-clock-meta">{headerDate} · {homeCity.placeName.split(',')[0]}</div>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'EN' })}
-              title="English Panchang"
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'HI' })}
-              title="Hindi Panchang"
-            >
-              हिं
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'TE' })}
-              title="Telugu Panchangam"
-            >
-              తె
-            </button>
+            <div className="pc-lang-pill" role="group" aria-label="Panchang language">
+              <button
+                type="button"
+                className="pc-lang-btn active"
+                onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'EN' }, 'panchang')}
+                title="English Panchang"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className="pc-lang-btn"
+                onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'HI' }, 'panchang')}
+                title="Hindi Panchang"
+              >
+                हिं
+              </button>
+              <button
+                type="button"
+                className="pc-lang-btn"
+                onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'TE' }, 'panchang')}
+                title="Telugu Panchangam"
+              >
+                తె
+              </button>
+            </div>
 
             <button
               type="button"
-              className="btn btn-sm"
+              className="pc-header-pill"
               onClick={() => setAccountOpen(true)}
               title="Saved Charts, Remedy Tracker & Match History"
             >
@@ -406,7 +408,7 @@ export function App() {
             </button>
             <button
               type="button"
-              className="btn btn-sm"
+              className="pc-header-pill"
               onClick={handleExportPdf}
               disabled={!data && activeTab !== 'nadi_report'}
               title="Print or Save as PDF"
@@ -418,7 +420,7 @@ export function App() {
         </div>
       </header>
 
-      {/* Classic Deep-Maroon Dropdown Menu Bar */}
+      {/* Floating Pill Navigation Bar */}
       <DrikNavBar activeTab={activeTab} activeMenuId={activeMenuId} onNavigate={handleNavRoute} />
 
       <div className="app-shell">

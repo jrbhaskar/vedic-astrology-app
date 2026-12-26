@@ -1,48 +1,61 @@
 :root {
-  /* Traditional Hindu Almanac Palette (Temple Maroon, Saffron & Ivory Parchment) */
-  --bg-canvas: #fbf4e4;
-  --bg-subtle: #f4e6c9;
-  --bg-card: #ffffff;
-  --bg-elevated: #fffbf2;
+  /* Saffron Wall + Tear-Off Newsprint Calendar Palette */
+  --wall: #e58a2e;
+  --paper: #fafaf7;
+  --ink: #241310;
+  --on-wall: #3a1a0c;
+  --muted: #5a4636;
+  --hair: #e6d9c8;
+  --kumkum: #a3171d;
+  --kumkum-tint: #f7d9d3;
+  --tulsi: #2e6b3a;
+  --turmeric: #8c6400;
+  --now-tint: #fcebd9;
+  --pc-shadow: 0 1px 0 rgba(36, 19, 16, 0.14), 0 10px 24px -18px rgba(36, 19, 16, 0.55);
 
-  --ink-primary: #2d1b12;
-  --ink-secondary: #5c3f2e;
-  --ink-muted: #7f6350;
+  /* Mapped legacy tokens so every tab inherits the unified look */
+  --bg-canvas: #e58a2e;
+  --bg-subtle: #f3ece0;
+  --bg-card: #fafaf7;
+  --bg-elevated: #ffffff;
 
-  --border-subtle: #e5cfa4;
-  --border-strong: #cfa96f;
+  --ink-primary: #241310;
+  --ink-secondary: #5a4636;
+  --ink-muted: #6c5746;
 
-  /* Accent: Temple Maroon & Marigold / Saffron */
-  --maroon: #8c1d18;
-  --maroon-dark: #68120e;
-  --maroon-light: #a82922;
-  --marigold: #f6b93b;
-  --marigold-soft: #fff2cc;
+  --border-subtle: #e6d9c8;
+  --border-strong: #241310;
 
-  --accent: #b84b14;
-  --accent-hover: #963a0c;
-  --accent-soft: #fdecd7;
-  --accent-ink: #7d2f09;
+  --maroon: #a3171d;
+  --maroon-dark: #7d1015;
+  --maroon-light: #bf2229;
+  --marigold: #e58a2e;
+  --marigold-soft: #fcebd9;
+
+  --accent: #a3171d;
+  --accent-hover: #7d1015;
+  --accent-soft: #f7d9d3;
+  --accent-ink: #a3171d;
 
   /* Semantic Indicators */
-  --support: #1c6b3a;
-  --support-soft: #e6f4ea;
-  --watch: #244f7d;
-  --watch-soft: #e8f0f9;
-  --moderate: #a0520d;
-  --moderate-soft: #fdf0db;
-  --friction: #a8241d;
-  --friction-soft: #fce8e6;
+  --support: #2e6b3a;
+  --support-soft: #e6f2e8;
+  --watch: #2b4c72;
+  --watch-soft: #e8f0f8;
+  --moderate: #8c6400;
+  --moderate-soft: #fdf2d4;
+  --friction: #a3171d;
+  --friction-soft: #f7d9d3;
 
-  --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Archivo', 'Noto Sans Devanagari', 'Noto Sans Telugu', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Archivo', 'Noto Sans Devanagari', 'Noto Sans Telugu', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-sm: 0 1px 3px rgba(92, 42, 18, 0.08);
-  --shadow-md: 0 8px 24px rgba(92, 42, 18, 0.14);
+  --radius-sm: 2px;
+  --radius-md: 0px;
+  --radius-lg: 4px;
+  --shadow-sm: var(--pc-shadow);
+  --shadow-md: 0 2px 0 rgba(36, 19, 16, 0.16), 0 18px 36px -22px rgba(36, 19, 16, 0.5);
 }
 
 *, *::before, *::after {
@@ -52,45 +65,44 @@
 html, body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(circle at 12% 0%, rgba(246, 185, 59, 0.12), transparent 40%),
-    radial-gradient(circle at 88% 0%, rgba(140, 29, 24, 0.06), transparent 36%);
-  color: var(--ink-primary);
+  color-scheme: light;
+  background-color: var(--wall);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4 {
   margin: 0;
-  font-weight: 600;
-  color: var(--ink-primary);
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.015em;
 }
 
 h1 {
   font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.1;
-  color: var(--maroon-dark);
+  font-size: 1.85rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.08;
+  color: var(--ink);
 }
 
 h2 {
   font-family: var(--font-display);
-  font-size: 1.42rem;
-  font-weight: 700;
-  letter-spacing: 0.005em;
-  color: var(--maroon);
+  font-size: 1.28rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  color: var(--ink);
 }
 
 h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--maroon-dark);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 p {
@@ -103,9 +115,9 @@ p {
 }
 
 .app-shell {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 18px 40px;
+  padding: 0 16px 36px;
 }
 
 /* Header */
@@ -863,17 +875,16 @@ p {
   }
 }
 
-/* ---------------- Drik-Panchang-Inspired Masthead & Menu Bar ---------------- */
+/* ---------------- Panchang.com-Inspired Saffron Wall Chrome & Tear-Off Sheet ---------------- */
 .dp-masthead {
-  background: linear-gradient(180deg, #fffdf8 0%, #faeed4 100%);
-  border-bottom: 2px solid var(--marigold);
-  box-shadow: 0 1px 4px rgba(104, 18, 14, 0.08);
+  background: transparent;
+  padding-top: 14px;
 }
 
 .dp-masthead-inner {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 12px 18px;
+  padding: 6px 16px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -884,7 +895,7 @@ p {
 .dp-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
   background: none;
   border: none;
@@ -893,32 +904,30 @@ p {
 }
 
 .dp-emblem {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--maroon) 0%, #b42d21 100%);
-  border: 2.5px solid var(--marigold);
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--kumkum);
   display: grid;
   place-items: center;
-  color: var(--marigold-soft);
-  box-shadow: 0 2px 8px rgba(140, 29, 24, 0.25);
+  color: var(--paper);
+  box-shadow: 0 1px 0 rgba(36, 19, 16, 0.25);
   flex-shrink: 0;
 }
 
 .dp-brand-title {
   font-family: var(--font-display);
-  font-size: 1.9rem;
-  font-weight: 700;
-  line-height: 1.02;
-  color: var(--maroon-dark);
-  letter-spacing: 0.01em;
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-stretch: 82%;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: -0.025em;
 }
 
 .dp-brand-sub {
-  font-size: 0.72rem;
-  color: var(--accent-ink);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  color: var(--on-wall);
   font-weight: 600;
   margin-top: 2px;
 }
@@ -926,56 +935,120 @@ p {
 .dp-clock-box {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--maroon);
-  border-radius: var(--radius-sm);
-  padding: 5px 12px;
+  gap: 8px;
+  background: var(--paper);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
   font-size: 0.78rem;
+  box-shadow: var(--pc-shadow);
 }
 
 .dp-clock-time {
-  font-family: var(--font-mono);
-  font-size: 1.02rem;
-  font-weight: 700;
-  color: var(--maroon-dark);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .dp-clock-meta {
-  font-size: 0.7rem;
-  color: var(--ink-secondary);
-  line-height: 1.25;
+  font-size: 0.69rem;
+  color: var(--muted);
+  line-height: 1.2;
 }
 
+/* Floating Language Pill Bar */
+.pc-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  background: var(--paper);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  box-shadow: var(--pc-shadow);
+}
+
+.pc-lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.pc-lang-btn:hover {
+  background: var(--now-tint);
+}
+
+.pc-lang-btn.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pc-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--paper);
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--pc-shadow);
+  white-space: nowrap;
+}
+
+.pc-header-pill:hover:not(:disabled) {
+  background: var(--now-tint);
+}
+
+.pc-header-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Floating Pill Navigation Bar (all 8 menus stay crisp & accessible) */
 .dp-menubar {
-  background: linear-gradient(180deg, var(--maroon-light) 0%, var(--maroon) 45%, var(--maroon-dark) 100%);
-  border-top: 1px solid #bd392e;
-  border-bottom: 3px solid var(--marigold);
+  background: transparent;
   position: sticky;
   top: 0;
   z-index: 60;
-  box-shadow: 0 3px 10px rgba(80, 14, 10, 0.2);
+  padding: 6px 16px 10px;
 }
 
 .dp-menubar-inner {
-  max-width: 1280px;
+  max-width: 1168px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 4px;
+  background: var(--paper);
+  border-radius: 999px;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 4px;
+  box-shadow: 0 1px 0 rgba(36, 19, 16, 0.15), 0 8px 20px -14px rgba(36, 19, 16, 0.45);
 }
 
 .dp-nav-list {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   list-style: none;
   margin: 0;
   padding: 0;
   flex-wrap: nowrap;
+  gap: 2px;
+  width: 100%;
+  justify-content: space-between;
 }
 
 .dp-nav-item {
@@ -983,56 +1056,49 @@ p {
 }
 
 .dp-nav-trigger {
-  height: 44px;
-  padding: 0 13px;
+  height: 36px;
+  padding: 0 14px;
   border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
   background: transparent;
-  color: #fff9ef;
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.dp-nav-item:first-child .dp-nav-trigger {
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-}
-
 .dp-nav-trigger:hover,
 .dp-nav-trigger.open {
-  background: #6f120e;
-  color: var(--marigold);
+  background: var(--now-tint);
+  color: var(--ink);
 }
 
 .dp-nav-trigger.active {
-  background: #5c0f0c;
-  color: var(--marigold);
-  box-shadow: inset 0 -3px 0 var(--marigold);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .dp-dropdown {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 8px);
   left: 0;
   min-width: 245px;
-  background: #fffdf8;
-  border: 1.5px solid var(--border-strong);
-  border-top: 3px solid var(--marigold);
-  border-radius: 0 0 8px 8px;
-  box-shadow: 0 12px 28px rgba(74, 24, 12, 0.22);
-  padding: 6px 0;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 0 18px 34px -18px rgba(36, 19, 16, 0.65);
+  padding: 6px;
   z-index: 80;
 }
 
 .dp-dropdown-wide {
-  min-width: 390px;
+  min-width: 400px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 8px;
@@ -1041,14 +1107,14 @@ p {
 
 .dp-dropdown-group-label {
   grid-column: 1 / -1;
-  font-size: 0.67rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--maroon);
-  padding: 6px 10px 3px;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 2px;
+  color: var(--kumkum);
+  padding: 5px 10px 4px;
+  border-bottom: 1.5px solid var(--ink);
+  margin-bottom: 4px;
 }
 
 .dp-dropdown-link {
@@ -1056,34 +1122,34 @@ p {
   text-align: left;
   border: none;
   background: transparent;
-  padding: 7px 12px;
+  padding: 7px 10px;
   font-family: var(--font-sans);
   font-size: 0.81rem;
-  font-weight: 500;
-  color: var(--ink-primary);
+  font-weight: 600;
+  color: var(--ink);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .dp-dropdown-link:hover {
-  background: var(--marigold-soft);
-  color: var(--maroon-dark);
-  font-weight: 600;
+  background: var(--now-tint);
+  color: var(--kumkum);
 }
 
 .dp-mobile-toggle {
   display: none;
-  height: 44px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 14px;
   border: none;
-  background: transparent;
-  color: #fff9ef;
-  font-weight: 600;
-  font-size: 0.86rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 0.84rem;
   align-items: center;
   gap: 6px;
   cursor: pointer;
@@ -1091,11 +1157,13 @@ p {
 
 .dp-mobile-drawer {
   display: none;
-  background: #fffaf0;
-  border-bottom: 2px solid var(--maroon);
-  padding: 10px 14px 16px;
+  margin-top: 8px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  padding: 12px 14px 16px;
   max-height: 75vh;
   overflow-y: auto;
+  box-shadow: var(--shadow-md);
 }
 
 .dp-mobile-group {
@@ -1103,13 +1171,13 @@ p {
 }
 
 .dp-mobile-group-title {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
   text-transform: uppercase;
-  color: var(--maroon);
-  letter-spacing: 0.05em;
+  color: var(--kumkum);
+  letter-spacing: 0.06em;
   padding: 4px 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1.5px solid var(--ink);
   margin-bottom: 4px;
 }
 
@@ -1119,48 +1187,433 @@ p {
   gap: 4px;
 }
 
-/* Home Almanac Cards */
-.dp-hero-banner {
-  margin-top: 16px;
-  background: linear-gradient(125deg, var(--maroon-dark) 0%, var(--maroon) 58%, #b84b14 100%);
-  color: #fff9ef;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--marigold);
-  padding: 18px 20px;
+/* ---------- Floating Controls Row (Cities & Method) ---------- */
+.pc-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  margin-bottom: 14px;
+}
+
+.pc-datebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pc-pill {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: var(--pc-shadow);
+  white-space: nowrap;
+}
+
+.pc-pill:hover {
+  background: var(--now-tint);
+}
+
+.pc-pill.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pc-pill-outline {
+  box-shadow: inset 0 0 0 2px var(--ink), var(--pc-shadow);
+  background: transparent;
+  color: var(--ink);
+}
+
+/* ---------- Hindu Month & Year Countdown Strip ---------- */
+.pc-countdown-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pc-counter-card {
+  background: var(--paper);
+  border-top: 4px solid var(--kumkum);
+  box-shadow: var(--pc-shadow);
+  padding: 12px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pc-counter-card.year-card {
+  border-top-color: var(--ink);
+}
+
+.pc-counter-eyebrow {
+  font-size: 0.69rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kumkum);
+}
+
+.pc-counter-card.year-card .pc-counter-eyebrow {
+  color: var(--muted);
+}
+
+.pc-counter-num-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.pc-counter-num {
+  font-size: 2.35rem;
+  font-weight: 900;
+  font-stretch: 72%;
+  line-height: 0.95;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-counter-unit {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.pc-counter-target {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.pc-counter-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+/* ---------- Main 2-Column Tear-Off Calendar Grid ---------- */
+.pc-main-grid {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.pc-sheet {
+  background: var(--paper);
+  box-shadow: var(--pc-shadow);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.pc-bind {
+  background: var(--kumkum);
+  color: var(--paper);
+  padding: 9px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pc-perf {
+  height: 12px;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, var(--wall) 2.5px, transparent 2.8px);
+  background-size: 13px 12px;
+  background-position: 6px 50%;
+}
+
+.pc-sheet-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 18px 10px;
+}
+
+.pc-daynum {
+  font-size: 124px;
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.84;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.pc-weekday {
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-stretch: 76%;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.pc-lunar-meta {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.pc-fest-line {
+  padding: 0 18px 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--kumkum);
+  line-height: 1.25;
+}
+
+.pc-fest-next {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--kumkum);
+}
+
+/* 2x3 Ink-Ruled Five Limbs + Sun/Moon Grid */
+.pc-limbs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  margin: 0 18px;
+}
+
+.pc-limb-cell {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--ink);
+}
+
+.pc-limb-cell:nth-child(even) {
+  padding: 10px 0 10px 12px;
+  border-left: 1px solid var(--ink);
+}
+
+.pc-limb-cell:nth-last-child(-n+2) {
+  border-bottom: none;
+}
+
+.pc-limb-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.pc-limb-val {
+  font-size: 1.02rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  color: var(--ink);
+  line-height: 1.18;
+}
+
+.pc-limb-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.28;
+}
+
+/* 3-Column Rahu / Yama / Gulika Box */
+.pc-inausp-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 2px solid var(--ink);
+  margin: 14px 18px;
+}
+
+.pc-inausp-box {
+  padding: 8px 6px;
+  text-align: center;
+  border-right: 1px solid var(--ink);
+}
+
+.pc-inausp-box:last-child {
+  border-right: none;
+}
+
+.pc-inausp-box.active-now {
+  background: var(--kumkum-tint);
+}
+
+.pc-inausp-head {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kumkum);
+  margin-bottom: 3px;
+}
+
+.pc-inausp-time {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic Live Now Strip */
+.pc-now-banner {
+  margin: 0 18px 12px;
+  padding: 9px 12px;
+  color: var(--paper);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-now-banner.good { background: var(--tulsi); }
+.pc-now-banner.caution { background: var(--turmeric); }
+.pc-now-banner.avoid { background: var(--kumkum); }
+.pc-now-banner.neutral { background: var(--muted); }
+
+.pc-now-tag {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.pc-sheet-notes {
+  padding: 0 18px 16px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pc-sheet-notes .warn-lbl {
+  color: var(--kumkum);
+  font-weight: 800;
+}
+
+/* Paper Leaf Cards (Right column & Lower sections) */
+.pc-leaf {
+  background: var(--paper);
+  box-shadow: var(--pc-shadow);
+  padding: 18px 20px;
+}
+
+.pc-leaf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
   flex-wrap: wrap;
-  gap: 14px;
-  box-shadow: var(--shadow-md);
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
 }
 
-.dp-hero-banner h2 {
-  color: #fff9ef;
-  font-size: 1.55rem;
+.pc-leaf-head h2 {
+  font-size: 1.24rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  color: var(--ink);
 }
 
+.pc-leaf-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Slot-by-Slot Timeline Rows */
+.pc-slot-group-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding: 12px 0 5px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.pc-slot-row {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.86rem;
+}
+
+.pc-slot-row.now {
+  background: var(--now-tint);
+  border-bottom-color: var(--ink);
+}
+
+.pc-slot-time {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-status-good { color: var(--tulsi); font-weight: 800; }
+.pc-status-caution { color: var(--turmeric); font-weight: 800; }
+.pc-status-avoid { color: var(--kumkum); font-weight: 800; }
+.pc-status-neutral { color: var(--muted); font-weight: 700; }
+
+/* Almanac Lower Grid (Festivals, Live Sky, Rashifal) */
 .dp-almanac-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  gap: 20px;
+  margin-top: 20px;
 }
 
 .dp-card {
-  background: #ffffff;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  background: var(--paper);
+  border: none;
+  border-radius: 0;
+  box-shadow: var(--pc-shadow);
   display: flex;
   flex-direction: column;
 }
 
 .dp-card-head {
-  background: linear-gradient(180deg, #f8e5b8 0%, #f1d494 100%);
-  border-bottom: 1.5px solid var(--border-strong);
-  padding: 9px 14px;
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+  margin: 0 18px;
+  padding: 14px 0 9px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1169,23 +1622,24 @@ p {
 
 .dp-card-head h3 {
   font-family: var(--font-display);
-  font-size: 1.24rem;
-  font-weight: 700;
-  color: var(--maroon-dark);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 7px;
 }
 
 .dp-card-body {
-  padding: 14px;
+  padding: 12px 18px;
   flex: 1;
 }
 
 .dp-card-foot {
-  padding: 8px 14px;
-  background: var(--bg-elevated);
-  border-top: 1px solid var(--border-subtle);
+  padding: 10px 18px 14px;
+  background: transparent;
+  border-top: 1px solid var(--hair);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1197,9 +1651,9 @@ p {
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  padding: 5px 0;
-  border-bottom: 1px dashed var(--border-subtle);
-  font-size: 0.83rem;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 0.84rem;
 }
 
 .dp-kv-row:last-child {
@@ -1207,26 +1661,28 @@ p {
 }
 
 .dp-kv-key {
-  font-weight: 600;
-  color: var(--ink-secondary);
+  font-weight: 700;
+  color: var(--muted);
   white-space: nowrap;
 }
 
 .dp-kv-val {
-  color: var(--ink-primary);
+  color: var(--ink);
   text-align: right;
+  font-weight: 600;
 }
 
+/* Clean Editorial Footer directly on Saffron Wall */
 .dp-footer {
-  margin-top: 36px;
-  background: linear-gradient(180deg, #5d110e 0%, #440b09 100%);
-  color: #f8e9d2;
-  border-top: 4px solid var(--marigold);
-  padding: 26px 18px 20px;
+  margin-top: 32px;
+  background: transparent;
+  color: var(--on-wall);
+  border-top: 1px solid rgba(58, 26, 12, 0.25);
+  padding: 20px 16px 28px;
 }
 
 .dp-footer-inner {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
@@ -1234,17 +1690,18 @@ p {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .dp-footer-col h4 {
-  color: var(--marigold);
-  font-size: 0.8rem;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(246, 185, 59, 0.3);
-  padding-bottom: 4px;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  border-bottom: 1.5px solid rgba(36, 19, 16, 0.35);
+  padding-bottom: 3px;
 }
 
 .dp-footer-col button {
@@ -1253,22 +1710,23 @@ p {
   text-align: left;
   border: none;
   background: transparent;
-  color: #f2dfc2;
-  font-size: 0.78rem;
-  padding: 3px 0;
+  color: var(--on-wall);
+  font-size: 0.79rem;
+  font-weight: 600;
+  padding: 2.5px 0;
   cursor: pointer;
 }
 
 .dp-footer-col button:hover {
-  color: var(--marigold);
+  color: var(--ink);
   text-decoration: underline;
 }
 
 .dp-footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding-top: 12px;
+  border-top: 1px solid rgba(36, 19, 16, 0.2);
+  padding-top: 10px;
   font-size: 0.74rem;
-  color: #d8c0a0;
+  color: var(--on-wall);
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -1282,8 +1740,18 @@ p {
   .dp-mobile-toggle {
     display: inline-flex;
   }
+  .dp-menubar-inner {
+    border-radius: 12px;
+    padding: 6px;
+  }
   .dp-mobile-drawer.open {
     display: block;
+  }
+  .pc-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .pc-countdown-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .dp-almanac-grid {
     grid-template-columns: 1fr;
@@ -1294,6 +1762,16 @@ p {
 }
 
 @media (max-width: 600px) {
+  .pc-countdown-strip {
+    grid-template-columns: 1fr;
+  }
+  .pc-daynum {
+    font-size: 96px;
+  }
+  .pc-slot-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
   .dp-mobile-links {
     grid-template-columns: 1fr;
   }

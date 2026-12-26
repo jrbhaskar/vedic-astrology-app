@@ -530,6 +530,182 @@ def _compute_chandramasa_and_samvat(sunrise_jd: float, sun_lon: float, t_idx: in
     }
 
 
+def _bisect_cross(jd_lo: float, jd_hi: float, angle_fn, target_deg: float) -> float:
+    """Find JD in [jd_lo, jd_hi] where `(angle_fn(jd) - target_deg)` crosses 0 upward mod 360."""
+    def signed(jd: float) -> float:
+        d = (angle_fn(jd) - target_deg) % 360.0
+        return d - 360.0 if d > 180.0 else d
+
+    lo, hi = jd_lo, jd_hi
+    for _ in range(34):
+        mid = 0.5 * (lo + hi)
+        if signed(mid) < 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def _find_next_crossing(jd_start: float, angle_fn, target_deg: float, max_days: float = 420.0, step: float = 1.0) -> float:
+    def signed(jd: float) -> float:
+        d = (angle_fn(jd) - target_deg) % 360.0
+        return d - 360.0 if d > 180.0 else d
+
+    cur = jd_start
+    prev_s = signed(cur)
+    limit = jd_start + max_days
+    while cur < limit:
+        nxt = min(limit, cur + step)
+        nxt_s = signed(nxt)
+        if prev_s < 0.0 <= nxt_s:
+            return _bisect_cross(cur, nxt, angle_fn, target_deg)
+        cur = nxt
+        prev_s = nxt_s
+    return limit
+
+
+def _udaya_date_after(jd_evt: float, lat: float, lon: float, tz: ZoneInfo) -> date:
+    """Return local civil date whose sunrise is the first sunrise strictly after `jd_evt`."""
+    dt_evt = _jd_to_local(jd_evt, tz)
+    d = dt_evt.date()
+    mid_utc = datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=tz).astimezone(timezone.utc)
+    jd_mid = swe.julday(mid_utc.year, mid_utc.month, mid_utc.day, mid_utc.hour + mid_utc.minute / 60.0)
+    sr_jd = _compute_rise_set(jd_mid, swe.SUN, swe.CALC_RISE, lat, lon)
+    if sr_jd is None:
+        return d if dt_evt.hour < 6 else (d + timedelta(days=1))
+    return d if jd_evt < sr_jd else (d + timedelta(days=1))
+
+
+def _compute_hindu_countdowns(
+    target_d: date,
+    sunrise_jd: float,
+    lat: float,
+    lon: float,
+    tz: ZoneInfo,
+    method_key: str,
+    epoch: dict,
+) -> dict:
+    """Compute exact astronomical countdowns for the next Hindu Month (Purnimanta,
+    Amanta, Solar/Sankranti) and next Hindu Year (Lunar Nav Samvatsar & Solar New Year)."""
+    if method_key == "SURYA_SIDDHANTA":
+        pos_fn = lambda jd: _ss_sun_moon(jd)[:2]  # noqa: E731
+    else:
+        pos_fn = lambda jd: _drik_sun_moon(jd)[:2]  # noqa: E731
+
+    sun_fn = lambda jd: pos_fn(jd)[0]  # noqa: E731
+    elon_fn = lambda jd: norm360(pos_fn(jd)[1] - pos_fn(jd)[0])  # noqa: E731
+
+    scan_from = sunrise_jd + 0.01
+
+    # Gather next 15 New Moons so we can determine exact Amanta month names, Adhika Masa,
+    # and the exact upcoming Chaitra Shukla Pratipada (Lunar New Year).
+    new_moons: list[float] = []
+    cur_nm_start = scan_from
+    for _ in range(15):
+        nm_jd = _find_next_crossing(cur_nm_start, elon_fn, 0.0, max_days=40.0, step=1.0)
+        new_moons.append(nm_jd)
+        cur_nm_start = nm_jd + 20.0
+
+    # Next Amanta month begins at first sunrise after the next New Moon
+    nm0, nm1 = new_moons[0], new_moons[1]
+    s0 = int(sun_fn(nm0) // 30.0) % 12
+    s1 = int(sun_fn(nm1) // 30.0) % 12
+    am_is_adhika = s0 == s1
+    am_idx = (s0 + 1) % 12 if am_is_adhika else s1 % 12
+    next_am_name = f"Adhika {LUNAR_MONTHS[am_idx]}" if am_is_adhika else LUNAR_MONTHS[am_idx]
+    next_am_date = _udaya_date_after(nm0, lat, lon, tz)
+    nm0_local = _jd_to_local(nm0, tz)
+
+    # Next Purnimanta month begins at first sunrise after the next Full Moon (elongation = 180°)
+    fm_jd = _find_next_crossing(scan_from, elon_fn, 180.0, max_days=40.0, step=1.0)
+    next_pm_date = _udaya_date_after(fm_jd, lat, lon, tz)
+    fm_local = _jd_to_local(fm_jd, tz)
+    # Determine the Purnimanta month prevailing on next_pm_date (just after fm_jd)
+    # Find enclosing New Moon interval around fm_jd
+    if fm_jd < nm0:
+        # We are currently in Shukla Paksha; Krishna Paksha after this Purnima belongs to next Purnimanta month
+        pm_sun_s = int(sun_fn(nm0 - 29.5) // 30.0) % 12
+        pm_sun_e = s0
+        pm_is_adhika = pm_sun_s == pm_sun_e
+        if pm_is_adhika:
+            next_pm_name = f"Adhika {LUNAR_MONTHS[(pm_sun_s + 1) % 12]}"
+        else:
+            next_pm_name = LUNAR_MONTHS[(pm_sun_e + 1) % 12]
+    else:
+        next_pm_name = next_am_name if am_is_adhika else LUNAR_MONTHS[(am_idx + 1) % 12]
+
+    # Next Solar Month (Sankranti)
+    cur_sun_sign = int(sun_fn(sunrise_jd) // 30.0) % 12
+    next_sun_sign = (cur_sun_sign + 1) % 12
+    sank_jd = _find_next_crossing(scan_from, sun_fn, next_sun_sign * 30.0, max_days=40.0, step=1.0)
+    sank_local = _jd_to_local(sank_jd, tz)
+    next_solar_date = sank_local.date()
+
+    # Next Hindu Lunar New Year (Chaitra Shukla Pratipada — non-Adhika month ending with Sun in Mesha)
+    lunar_ny_date = target_d
+    lunar_ny_dt = _jd_to_local(nm0, tz)
+    for i in range(len(new_moons) - 1):
+        a_jd, b_jd = new_moons[i], new_moons[i + 1]
+        sa = int(sun_fn(a_jd) // 30.0) % 12
+        sb = int(sun_fn(b_jd) // 30.0) % 12
+        if sa != sb and sb == 0:
+            lunar_ny_date = _udaya_date_after(a_jd, lat, lon, tz)
+            lunar_ny_dt = _jd_to_local(a_jd, tz)
+            break
+
+    next_shaka = lunar_ny_date.year - 78
+    next_vikram = lunar_ny_date.year + 57
+    next_samvatsara = SAMVATSARA_60[(next_shaka - 1939 + 30) % 60]
+
+    # Next Hindu Solar New Year (Mesha Sankranti — Baisakhi / Puthandu / Vishu)
+    mesha_jd = _find_next_crossing(scan_from, sun_fn, 0.0, max_days=380.0, step=2.0)
+    mesha_local = _jd_to_local(mesha_jd, tz)
+    solar_ny_date = mesha_local.date()
+
+    return {
+        "next_purnimanta_month": {
+            "current_name": epoch["purnimanta_month"],
+            "next_name": next_pm_name,
+            "date": next_pm_date.isoformat(),
+            "boundary_time": fm_local.strftime("%d %b %Y, %I:%M %p"),
+            "days_left": max(0, (next_pm_date - target_d).days),
+            "label": "After Purnima (North India / J&K)",
+        },
+        "next_amanta_month": {
+            "current_name": epoch["amanta_month"],
+            "next_name": next_am_name,
+            "date": next_am_date.isoformat(),
+            "boundary_time": nm0_local.strftime("%d %b %Y, %I:%M %p"),
+            "days_left": max(0, (next_am_date - target_d).days),
+            "label": "After Amavasya (Telugu / Kannada / Marathi)",
+        },
+        "next_solar_month": {
+            "current_name": SIGNS[cur_sun_sign]["sanskrit"],
+            "next_name": f"{SIGNS[next_sun_sign]['sanskrit']} ({SIGNS[next_sun_sign]['name']})",
+            "date": next_solar_date.isoformat(),
+            "boundary_time": sank_local.strftime("%d %b %Y, %I:%M %p"),
+            "days_left": max(0, (next_solar_date - target_d).days),
+            "label": f"{SIGNS[next_sun_sign]['sanskrit']} Sankranti (Tamil / Malayalam / Bengali)",
+        },
+        "next_lunar_new_year": {
+            "current_vikram": epoch["vikram_samvat"],
+            "next_vikram": next_vikram,
+            "next_shaka": next_shaka,
+            "next_samvatsara": next_samvatsara,
+            "date": lunar_ny_date.isoformat(),
+            "boundary_time": lunar_ny_dt.strftime("%d %b %Y, %I:%M %p"),
+            "days_left": max(0, (lunar_ny_date - target_d).days),
+            "label": "Chaitra Shukla Pratipada (Ugadi / Gudi Padwa / Nav Samvatsar)",
+        },
+        "next_solar_new_year": {
+            "date": solar_ny_date.isoformat(),
+            "boundary_time": mesha_local.strftime("%d %b %Y, %I:%M %p"),
+            "days_left": max(0, (solar_ny_date - target_d).days),
+            "label": "Mesha Sankranti (Baisakhi / Puthandu / Vishu)",
+        },
+    }
+
+
 def _compute_daily_choghadiya_and_gowri(sunrise_jd: float, sunset_jd: float, next_sunrise_jd: float, wd: int, tz: ZoneInfo, ref_date: date) -> dict:
     day_seg = (sunset_jd - sunrise_jd) / 8.0
     night_seg = (next_sunrise_jd - sunset_jd) / 8.0
@@ -725,6 +901,7 @@ def compute_full_panchang(
     ]
 
     epoch = _compute_chandramasa_and_samvat(sunrise_jd, active["sun_lon"], active["tithi"]["index"], target_d)
+    countdowns = _compute_hindu_countdowns(target_d, sunrise_jd, lat, lon, tz, method_key, epoch)
     tables = _compute_daily_choghadiya_and_gowri(sunrise_jd, sunset_jd, next_sunrise_jd, wd, tz, target_d)
     horas = _compute_horas(sunrise_jd, sunset_jd, next_sunrise_jd, wd, tz, target_d)
     udaya_lagnas = _compute_udaya_lagna(sunrise_jd, next_sunrise_jd, lat, lon, method_key, tz, target_d)
@@ -755,6 +932,7 @@ def compute_full_panchang(
             "madhyahna": _fmt_time(_jd_to_local(mid_day, tz), target_d),
         },
         "epoch": epoch,
+        "countdowns": countdowns,
         "pancha_anga": {
             "tithi": active["tithi"],
             "nakshatra": active["nakshatra"],

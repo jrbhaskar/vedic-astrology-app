@@ -699,6 +699,47 @@ export function PanchangTab({
             </div>
           </div>
 
+          {dailyData.countdowns && (
+            <div className="pc-countdown-strip" style={{ marginBottom: 0 }}>
+              <div className="pc-counter-card">
+                <div className="pc-counter-eyebrow">Next Month (Purnimanta)</div>
+                <div className="pc-counter-num-row">
+                  <span className="pc-counter-num">{dailyData.countdowns.next_purnimanta_month.days_left}</span>
+                  <span className="pc-counter-unit">days left</span>
+                </div>
+                <div className="pc-counter-target">{dailyData.countdowns.next_purnimanta_month.next_name}</div>
+                <div className="pc-counter-meta">{dailyData.countdowns.next_purnimanta_month.date} · {dailyData.countdowns.next_purnimanta_month.boundary_time}</div>
+              </div>
+              <div className="pc-counter-card">
+                <div className="pc-counter-eyebrow">Next Month (Amanta)</div>
+                <div className="pc-counter-num-row">
+                  <span className="pc-counter-num">{dailyData.countdowns.next_amanta_month.days_left}</span>
+                  <span className="pc-counter-unit">days left</span>
+                </div>
+                <div className="pc-counter-target">{dailyData.countdowns.next_amanta_month.next_name}</div>
+                <div className="pc-counter-meta">{dailyData.countdowns.next_amanta_month.date} · {dailyData.countdowns.next_amanta_month.boundary_time}</div>
+              </div>
+              <div className="pc-counter-card">
+                <div className="pc-counter-eyebrow">Next Solar Month</div>
+                <div className="pc-counter-num-row">
+                  <span className="pc-counter-num">{dailyData.countdowns.next_solar_month.days_left}</span>
+                  <span className="pc-counter-unit">days left</span>
+                </div>
+                <div className="pc-counter-target">{dailyData.countdowns.next_solar_month.next_name}</div>
+                <div className="pc-counter-meta">{dailyData.countdowns.next_solar_month.date} · {dailyData.countdowns.next_solar_month.boundary_time}</div>
+              </div>
+              <div className="pc-counter-card year-card">
+                <div className="pc-counter-eyebrow">Next Hindu Year</div>
+                <div className="pc-counter-num-row">
+                  <span className="pc-counter-num">{dailyData.countdowns.next_lunar_new_year.days_left}</span>
+                  <span className="pc-counter-unit">days left</span>
+                </div>
+                <div className="pc-counter-target">Vikram {dailyData.countdowns.next_lunar_new_year.next_vikram} · {dailyData.countdowns.next_lunar_new_year.next_samvatsara}</div>
+                <div className="pc-counter-meta">{dailyData.countdowns.next_lunar_new_year.date} · Solar NY {dailyData.countdowns.next_solar_new_year.days_left}d ({dailyData.countdowns.next_solar_new_year.date})</div>
+              </div>
+            </div>
+          )}
+
           <div className="timing-ribbon">
             <div className="stat-tile">
               <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
