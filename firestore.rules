@@ -1,0 +1,178 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection birth_profiles/{profileId}:
+//     ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//     fullName: string (required, size 1..120)
+//     birthDate: string (required, YYYY-MM-DD, size == 10)
+//     birthTime: string (required, HH:MM or HH:MM:SS, size 5..8)
+//     placeName: string (required, size 1..160)
+//     latitude: number (required, -90..90)
+//     longitude: number (required, -180..180)
+//     ianaTimezone: string (required, size 1..80)
+//     ayanamsa: string (required, size 1..40)
+//     nodeType: string (required, 'TRUE_NODE' or 'MEAN_NODE')
+//     createdAt: string (required, immutable, ISO string, size <= 40)
+// - Collection remedy_plans/{planId}:
+//     ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//     planet: string (required, size 1..20)
+//     category: string (required, size 1..40)
+//     tradition: string (required, size 1..30)
+//     title: string (required, size 1..180)
+//     instructions: string (required, size 1..1000)
+//     safetyNote: string (optional, size <= 400)
+//     startDate: string (required, YYYY-MM-DD, size == 10)
+//     targetDays: number (required, 1..365)
+//     completedDays: number (required, 0..365, <= targetDays)
+//     lastCheckInDate: string (optional, size <= 10)
+//     status: string (required, 'ACTIVE' or 'COMPLETED')
+//     createdAt: string (required, immutable, ISO string, size <= 40)
+// - Collection matchmaking_records/{recordId}:
+//     ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//     partnerAName: string (required, size 1..120)
+//     partnerBName: string (required, size 1..120)
+//     totalScore: number (required, 0..36)
+//     verdict: string (required, size 1..160)
+//     summary: string (required, size <= 400)
+//     createdAt: string (required, immutable, ISO string, size <= 40)
+//
+// Access Matrix:
+// - birth_profiles -> get, list, update, delete: owner only (resource.data.ownerId == request.auth.uid);
+//                     create: authenticated owner (request.resource.data.ownerId == request.auth.uid) + schema validation.
+// - remedy_plans -> get, list, update, delete: owner only (resource.data.ownerId == request.auth.uid);
+//                   create: authenticated owner (request.resource.data.ownerId == request.auth.uid) + schema validation (completedDays == 0, status == 'ACTIVE').
+// - matchmaking_records -> get, list, delete: owner only; create: authenticated owner + schema validation; update: denied (immutable record).
+// - All other paths -> denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isDateString(val) {
+      return val is string && val.size() == 10 && val.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    }
+
+    function isTimeString(val) {
+      return val is string && val.size() >= 5 && val.size() <= 8 && val.matches("^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$");
+    }
+
+    function isValidBirthProfile(data) {
+      return hasRequiredFields([
+          'ownerId', 'fullName', 'birthDate', 'birthTime', 'placeName',
+          'latitude', 'longitude', 'ianaTimezone', 'ayanamsa', 'nodeType', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'fullName', 'birthDate', 'birthTime', 'placeName',
+          'latitude', 'longitude', 'ianaTimezone', 'ayanamsa', 'nodeType', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isDateString(data.birthDate)
+        && isTimeString(data.birthTime)
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 160
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.ianaTimezone is string && data.ianaTimezone.size() >= 1 && data.ianaTimezone.size() <= 80
+        && data.ayanamsa is string && data.ayanamsa.size() >= 1 && data.ayanamsa.size() <= 40
+        && data.nodeType is string && (data.nodeType == 'TRUE_NODE' || data.nodeType == 'MEAN_NODE')
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidRemedyPlan(data) {
+      return hasRequiredFields([
+          'ownerId', 'planet', 'category', 'tradition', 'title', 'instructions',
+          'startDate', 'targetDays', 'completedDays', 'status', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'planet', 'category', 'tradition', 'title', 'instructions',
+          'safetyNote', 'startDate', 'targetDays', 'completedDays', 'lastCheckInDate', 'status', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.planet is string && data.planet.size() >= 1 && data.planet.size() <= 20
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.tradition is string && data.tradition.size() >= 1 && data.tradition.size() <= 30
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 1000
+        && (!('safetyNote' in data) || (data.safetyNote is string && data.safetyNote.size() <= 400))
+        && isDateString(data.startDate)
+        && data.targetDays is number && data.targetDays >= 1 && data.targetDays <= 365
+        && data.completedDays is number && data.completedDays >= 0 && data.completedDays <= data.targetDays
+        && (!('lastCheckInDate' in data) || (data.lastCheckInDate is string && (data.lastCheckInDate.size() == 0 || isDateString(data.lastCheckInDate))))
+        && data.status is string && (data.status == 'ACTIVE' || data.status == 'COMPLETED')
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidMatchmakingRecord(data) {
+      return hasRequiredFields([
+          'ownerId', 'partnerAName', 'partnerBName', 'totalScore', 'verdict', 'summary', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'partnerAName', 'partnerBName', 'totalScore', 'verdict', 'summary', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.partnerAName is string && data.partnerAName.size() >= 1 && data.partnerAName.size() <= 120
+        && data.partnerBName is string && data.partnerBName.size() >= 1 && data.partnerBName.size() <= 120
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 36
+        && data.verdict is string && data.verdict.size() >= 1 && data.verdict.size() <= 160
+        && data.summary is string && data.summary.size() <= 400
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    match /birth_profiles/{profileId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidBirthProfile(request.resource.data);
+      allow update: if isDocOwner()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidBirthProfile(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /remedy_plans/{planId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.completedDays == 0
+        && request.resource.data.status == 'ACTIVE'
+        && isValidRemedyPlan(request.resource.data);
+      allow update: if isDocOwner()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'startDate', 'planet', 'category', 'tradition', 'title', 'instructions', 'safetyNote', 'targetDays'])
+        && isValidRemedyPlan(request.resource.data)
+        && request.resource.data.completedDays >= resource.data.completedDays
+        && request.resource.data.completedDays <= resource.data.completedDays + 1;
+      allow delete: if isDocOwner();
+    }
+
+    match /matchmaking_records/{recordId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidMatchmakingRecord(request.resource.data);
+      allow update: if false;
+      allow delete: if isDocOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

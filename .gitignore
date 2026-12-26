@@ -27,3 +27,9 @@ obj/
 .DS_Store
 .vscode/
 .idea/
+
+# Cloud Run staged build artifacts
+deploy/cloudrun/vendor/
+deploy/cloudrun/app/
+deploy/cloudrun/static/
+

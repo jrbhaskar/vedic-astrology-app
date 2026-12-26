@@ -296,6 +296,7 @@ export interface AnalysisResponse {
     }[];
     honest_note: string;
   };
+  event_forecast?: EventForecastData;
   kp: {
     cusps: { cusp: number; longitude: number; sign: string; dms: string; sign_lord: string; star_lord: string; sub_lord: string; sub_sub_lord: string }[];
     planet_significators: Record<string, { bhava: number; star_lord: string; sub_lord: string; signifies_houses: number[] }>;
@@ -427,3 +428,158 @@ export interface SystemsMeta {
   ayanamsas: { id: string; name: string; status: string }[];
   paddhatis: { id: string; name: string; status: string; description: string }[];
 }
+
+export interface KakshyaInfo {
+  planet?: string;
+  sign?: string;
+  degree_in_sign?: number;
+  dms?: string;
+  kakshya_index: number;
+  kakshya_lord: string;
+  deg_range: string;
+  has_bindu: boolean | null;
+  label: string;
+}
+
+export interface DetailedEventItem {
+  id: string;
+  domain: string;
+  headline: string;
+  nature_tag: string;
+  polarity: 'CONSTRUCTIVE' | 'MIXED' | 'CHALLENGING';
+  impact_level: 'LOW' | 'MODERATE' | 'HIGH' | 'TRANSFORMATIVE';
+  impact_label: string;
+  confidence_score: number;
+  confidence_label: string;
+  timing: {
+    is_active_now: boolean;
+    start_date: string;
+    peak_date: string;
+    end_date: string;
+    min_orb_deg: number;
+    window_label: string;
+  };
+  trigger: {
+    transit_planet: string;
+    transit_sign: string;
+    house_from_moon: number;
+    house_from_lagna: number;
+    is_retrograde: boolean;
+    natal_target: string;
+    aspect: string;
+    kakshya: KakshyaInfo;
+  };
+  meaning: string;
+  assessment: string;
+  confirmations: string[];
+  cautions: string[];
+}
+
+export interface EventForecastData {
+  as_of_date: string;
+  horizon_months: number;
+  active_events_count: number;
+  upcoming_events_count: number;
+  birth_time_sensitivity: {
+    stability: 'STABLE' | 'MODERATE' | 'SENSITIVE_CUSPAL';
+    flips_4min: string[];
+    flips_15min: string[];
+    note: string;
+  };
+  current_kakshyas: KakshyaInfo[];
+  events: DetailedEventItem[];
+  accuracy_techniques: {
+    name: string;
+    status: string;
+    why_it_improves_accuracy: string;
+  }[];
+  disclaimer: string;
+}
+
+export interface AyanamsaRow {
+  key: string;
+  label: string;
+  ayanamsa_deg: number;
+  ayanamsa_dms: string;
+  delta_from_lahiri_arcmin: number;
+  lagna: {
+    sign: string;
+    dms: string;
+    nakshatra: string;
+    pada: number;
+    star_lord: string;
+    sub_lord: string;
+    d9: string;
+    d10: string;
+  };
+  moon: {
+    sign: string;
+    dms: string;
+    nakshatra: string;
+    pada: number;
+    star_lord: string;
+    sub_lord: string;
+  };
+  sun_sign: string;
+}
+
+export interface AyanamsaDiffResult {
+  birth_date: string;
+  birth_time: string;
+  node_type: string;
+  stability_verdict: 'CONSISTENT' | 'MODERATELY_SENSITIVE' | 'BORDERLINE_SENSITIVE';
+  summary: string;
+  boundary_distances: {
+    lagna: { sign_boundary_arcmin: number; nakshatra_boundary_arcmin: number; sub_lord_boundary_arcmin: number };
+    moon: { sign_boundary_arcmin: number; nakshatra_boundary_arcmin: number; sub_lord_boundary_arcmin: number };
+  };
+  core_flips: string[];
+  all_flips: string[];
+  comparisons: AyanamsaRow[];
+  disclaimer: string;
+}
+
+export interface BtrEventInput {
+  category: string;
+  event_date: string;
+  description: string;
+}
+
+export interface BtrCandidate {
+  offset_minutes: number;
+  candidate_time: string;
+  candidate_date: string;
+  score_pct: number;
+  matched_events: number;
+  total_events: number;
+  lagna_sign: string;
+  lagna_dms: string;
+  lagna_sub_lord: string;
+  d9_lagna: string;
+  d10_lagna: string;
+  moon_sub_lord: string;
+  event_breakdown: {
+    category: string;
+    label: string;
+    event_date: string;
+    dasha_active: string;
+    score: number;
+    reasons: string[];
+  }[];
+}
+
+export interface BtrResult {
+  recorded_birth_time: string;
+  ayanamsa: string;
+  window_minutes: number;
+  step_minutes: number;
+  candidates_scanned: number;
+  score_spread_pts: number;
+  recorded_time_result: BtrCandidate;
+  recommended_window: string;
+  confidence_status: 'FLAT_PLATEAU' | 'RECORDED_SUPPORTED' | 'SHIFT_SUGGESTED';
+  confidence_note: string;
+  top_candidates: BtrCandidate[];
+  disclaimer: string;
+}
+

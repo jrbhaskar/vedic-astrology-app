@@ -9,8 +9,10 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .analyzers.calibration import EVENT_CATEGORIES, compare_ayanamsas, run_btr_rectification
 from .analyzers.dashas_extra import compute_ashtottari_dasha, compute_sudarshana_chakra, compute_yogini_dasha
 from .analyzers.diagnosis import run_problem_diagnosis
+from .analyzers.events import analyze_detailed_events
 from .analyzers.matchmaking import compute_ashta_koota
 from .analyzers.muhurta import scan_muhurta_dates
 from .analyzers.nadi import analyze_bnn
@@ -84,6 +86,18 @@ class PrashnaRequest(BaseModel):
     iana_timezone: str = Field(default="Asia/Kolkata")
 
 
+class BtrEventItem(BaseModel):
+    category: str = Field(default="CAREER")
+    event_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    description: str = Field(default="", max_length=120)
+
+
+class BtrRequest(BirthData):
+    events: list[BtrEventItem] = Field(..., min_length=1, max_length=10)
+    window_minutes: int = Field(default=15, ge=5, le=60)
+    step_minutes: int = Field(default=1, ge=1, le=5)
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -124,10 +138,17 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         user_concern=user_concern,
         selected_domain=life_domain,
     )
+    extra_dashas = {
+        "yogini": yogini_dasha,
+        "ashtottari": ashtottari_dasha,
+    }
+    event_forecast = analyze_detailed_events(
+        eph, parashari, shadbala, extra_dashas, jaimini, kp, diagnosis
+    )
 
     payload = {
         "meta": {
-            "engine_version": "2.1.0",
+            "engine_version": "2.2.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -138,10 +159,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "natal_panchang": eph["natal_panchang"],
         "current_panchang": eph["current_panchang"],
         "dashas": eph["dashas"],
-        "extra_dashas": {
-            "yogini": yogini_dasha,
-            "ashtottari": ashtottari_dasha,
-        },
+        "extra_dashas": extra_dashas,
         "parashari": parashari,
         "shadbala": shadbala,
         "sudarshana": sudarshana,
@@ -152,15 +170,21 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "sbc": sbc,
         "vakya_comparison": vakya_comparison,
         "diagnosis": diagnosis,
+        "event_forecast": event_forecast,
         "signs": SIGNS,
     }
     payload["narrative"] = build_grounded_narrative(payload)
     return payload
 
 
+@app.post("/api/v1/events")
+def get_event_forecast(req: BirthData) -> dict:
+    return _build_full_analysis(req)["event_forecast"]
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.0.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.3.0"}
 
 
 @app.get("/api/v1/meta/systems")
@@ -169,6 +193,7 @@ def get_systems() -> dict:
         **AVAILABLE_SYSTEMS,
         "life_domains": [{"id": k, "label": v["label"]} for k, v in LIFE_DOMAINS.items()],
         "prashna_topics": [{"id": k, "label": v[3]} for k, v in PRASHNA_TOPICS.items()],
+        "btr_categories": [{"id": k, "label": v["label"]} for k, v in EVENT_CATEGORIES.items()],
     }
 
 
@@ -288,3 +313,63 @@ def matchmaking(req: MatchmakingRequest) -> dict:
         label_a=req.partner_a.full_name,
         label_b=req.partner_b.full_name,
     )
+
+
+@app.post("/api/v1/ayanamsa-diff")
+def ayanamsa_diff(req: BirthData) -> dict:
+    try:
+        return compare_ayanamsas(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            node_type=req.node_type,
+            house_system=req.house_system,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Ayanamsa comparison failed: {exc}") from exc
+
+
+@app.post("/api/v1/btr")
+def btr_rectification(req: BtrRequest) -> dict:
+    try:
+        return run_btr_rectification(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            events=[ev.model_dump() for ev in req.events],
+            ayanamsa=req.ayanamsa,
+            node_type=req.node_type,
+            house_system=req.house_system,
+            window_minutes=req.window_minutes,
+            step_minutes=req.step_minutes,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"BTR evaluation failed: {exc}") from exc
+
+
+# Serve built React SPA when deployed as a unified service (./static directory present)
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+if (_STATIC_DIR / "index.html").is_file():
+    if (_STATIC_DIR / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR / "assets")), name="assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path == "health":
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (_STATIC_DIR / full_path).resolve()
+        try:
+            candidate.relative_to(_STATIC_DIR.resolve())
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Forbidden") from exc
+        if full_path and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_STATIC_DIR / "index.html"))

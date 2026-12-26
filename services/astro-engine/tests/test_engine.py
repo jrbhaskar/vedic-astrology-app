@@ -224,3 +224,87 @@ def test_varshaphal_solar_return_accuracy_and_muhurta():
     assert len(md["all_dates"]) == 10
     assert len(md["top_dates"]) == 5
 
+
+def test_detailed_event_forecast_and_kakshya():
+    from app.analyzers.events import compute_kakshya_status
+
+    payload = {
+        "full_name": "Event Forecast Test",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Mumbai, India",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+        "as_of_date": "2026-12-26",
+    }
+    resp = client.post("/api/v1/events", json=payload)
+    assert resp.status_code == 200
+    ef = resp.json()
+
+    assert ef["horizon_months"] == 18
+    assert ef["birth_time_sensitivity"]["stability"] in ("STABLE", "MODERATE", "SENSITIVE_CUSPAL")
+    assert len(ef["current_kakshyas"]) == 9
+    assert len(ef["accuracy_techniques"]) >= 5
+    assert len(ef["events"]) >= 1
+
+    for ev in ef["events"]:
+        assert ev["polarity"] in ("CONSTRUCTIVE", "MIXED", "CHALLENGING")
+        assert ev["impact_level"] in ("LOW", "MODERATE", "HIGH", "TRANSFORMATIVE")
+        assert 18 <= ev["confidence_score"] <= 94
+        assert ev["timing"]["start_date"] <= ev["timing"]["peak_date"] <= ev["timing"]["end_date"]
+        assert len(ev["meaning"]) > 10
+        assert len(ev["assessment"]) > 20
+
+    # Also verify Kakshya ranges 1..8 and node handling
+    chart = client.post("/api/v1/chart", json=payload).json()
+    assert "event_forecast" in chart
+    sat_k = compute_kakshya_status(chart["natal"], "Saturn", 1.0)
+    assert sat_k["kakshya_index"] == 1
+    assert sat_k["kakshya_lord"] == "Saturn"
+    assert isinstance(sat_k["has_bindu"], bool)
+    rahu_k = compute_kakshya_status(chart["natal"], "Rahu", 10.0)
+    assert rahu_k["has_bindu"] is None
+
+
+def test_ayanamsa_diff_and_btr():
+    base = {
+        "full_name": "Calibration Test",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Mumbai, India",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+    }
+
+    ad = client.post("/api/v1/ayanamsa-diff", json=base)
+    assert ad.status_code == 200
+    adata = ad.json()
+    assert adata["stability_verdict"] in ("CONSISTENT", "MODERATELY_SENSITIVE", "BORDERLINE_SENSITIVE")
+    assert len(adata["comparisons"]) == 6
+    assert adata["comparisons"][0]["key"] == "LAHIRI"
+    assert adata["comparisons"][0]["delta_from_lahiri_arcmin"] == 0.0
+    assert "sign_boundary_arcmin" in adata["boundary_distances"]["lagna"]
+
+    btr = client.post("/api/v1/btr", json={
+        **base,
+        "window_minutes": 15,
+        "step_minutes": 1,
+        "events": [
+            {"category": "CAREER", "event_date": "2015-07-01", "description": "First job"},
+            {"category": "RELOCATION", "event_date": "2019-09-15", "description": "Moved city"},
+            {"category": "MARRIAGE", "event_date": "2022-11-20", "description": "Wedding"},
+        ],
+    })
+    assert btr.status_code == 200
+    bdata = btr.json()
+    assert bdata["candidates_scanned"] == 31
+    assert bdata["recorded_time_result"]["offset_minutes"] == 0
+    assert bdata["confidence_status"] in ("FLAT_PLATEAU", "RECORDED_SUPPORTED", "SHIFT_SUGGESTED")
+    assert 1 <= len(bdata["top_candidates"]) <= 5
+    for cand in bdata["top_candidates"]:
+        assert 0.0 <= cand["score_pct"] <= 100.0
+        assert len(cand["event_breakdown"]) == 3

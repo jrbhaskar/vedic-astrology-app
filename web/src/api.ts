@@ -1,6 +1,9 @@
 import type {
   AnalysisResponse,
+  AyanamsaDiffResult,
   BirthInput,
+  BtrEventInput,
+  BtrResult,
   MatchmakingResult,
   MuhurtaResult,
   PlaceItem,
@@ -84,6 +87,30 @@ export function fetchPrashna(params: {
   return requestJson('/api/v1/prashna', {
     method: 'POST',
     body: JSON.stringify(params),
+  });
+}
+
+export function fetchAyanamsaDiff(payload: BirthInput): Promise<AyanamsaDiffResult> {
+  return requestJson('/api/v1/ayanamsa-diff', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runBtrRectification(
+  payload: BirthInput,
+  events: BtrEventInput[],
+  windowMinutes: number,
+  stepMinutes: number,
+): Promise<BtrResult> {
+  return requestJson('/api/v1/btr', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...payload,
+      events,
+      window_minutes: windowMinutes,
+      step_minutes: stepMinutes,
+    }),
   });
 }
 

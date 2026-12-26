@@ -1,17 +1,24 @@
-import { useState } from 'react';
-import { AlertCircle, CalendarClock, Compass, HelpCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, CalendarClock, Compass, HelpCircle, Scale, SlidersHorizontal } from 'lucide-react';
 import { fetchMuhurta, fetchPrashna, fetchVarshaphal } from '../api';
 import type { BirthInput, MuhurtaResult, PrashnaResult, VarshaphalResult } from '../types';
+import { AyanamsaDiffPanel, BtrPanel } from './CalibrationPanels';
 import { VedicChartSvg } from './VedicChartSvg';
+
+export type ToolsSubTab = 'VARSHAPHAL' | 'MUHURTA' | 'PRASHNA' | 'BTR' | 'AYANAMSA';
 
 interface ToolsTabProps {
   form: BirthInput;
   chartStyle: 'NORTH' | 'SOUTH' | 'EAST';
   signs: { index: number; name: string; sanskrit: string; abbr: string; lord: string }[];
+  initialSub?: ToolsSubTab;
 }
 
-export function ToolsTab({ form, chartStyle, signs }: ToolsTabProps) {
-  const [sub, setSub] = useState<'VARSHAPHAL' | 'MUHURTA' | 'PRASHNA'>('VARSHAPHAL');
+export function ToolsTab({ form, chartStyle, signs, initialSub }: ToolsTabProps) {
+  const [sub, setSub] = useState<ToolsSubTab>(initialSub ?? 'VARSHAPHAL');
+  useEffect(() => {
+    if (initialSub) setSub(initialSub);
+  }, [initialSub]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +92,12 @@ export function ToolsTab({ form, chartStyle, signs }: ToolsTabProps) {
         </button>
         <button type="button" className={`btn btn-sm ${sub === 'PRASHNA' ? 'btn-primary' : ''}`} onClick={() => setSub('PRASHNA')}>
           <HelpCircle size={14} /> KP Prashna (1–249)
+        </button>
+        <button type="button" className={`btn btn-sm ${sub === 'BTR' ? 'btn-primary' : ''}`} onClick={() => setSub('BTR')}>
+          <SlidersHorizontal size={14} /> BTR (Past Events)
+        </button>
+        <button type="button" className={`btn btn-sm ${sub === 'AYANAMSA' ? 'btn-primary' : ''}`} onClick={() => setSub('AYANAMSA')}>
+          <Scale size={14} /> Ayanamsa Diff
         </button>
       </div>
 
@@ -349,6 +362,9 @@ export function ToolsTab({ form, chartStyle, signs }: ToolsTabProps) {
           )}
         </div>
       )}
+
+      {sub === 'BTR' && <BtrPanel form={form} />}
+      {sub === 'AYANAMSA' && <AyanamsaDiffPanel form={form} />}
     </div>
   );
 }

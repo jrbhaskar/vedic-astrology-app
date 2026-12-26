@@ -18,21 +18,30 @@ import {
 } from 'lucide-react';
 import {
   analyzeHoroscope,
-  createRemedyPlan,
-  downloadQuestPdfReport,
   fetchSystemsMeta,
-  type AuthUser,
 } from './api';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { auth, signInWithGoogle } from './firebase';
+import {
+  createBirthProfileDoc,
+  createRemedyPlanDoc,
+  removeBirthProfileDoc,
+  subscribeBirthProfiles,
+  subscribeMatchmakingRecords,
+  subscribeRemedyPlans,
+  type SavedBirthProfile,
+  type SavedMatchmaking,
+  type TrackedRemedyPlan,
+} from './firestoreService';
 import { AccountModal } from './components/AccountModal';
+import { EventsPanel } from './components/EventsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
-import { ToolsTab } from './components/ToolsTab';
+import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
 import type { AnalysisResponse, BirthInput, PlaceItem, SystemsMeta } from './types';
 
 type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'matchmaking';
-
-const STORAGE_KEY = 'jyotish_studio_saved_profiles_v1';
 
 const DEFAULT_FORM: BirthInput = {
   full_name: 'Aarav Sharma',
@@ -89,26 +98,15 @@ function statusBadgeClass(status: string): string {
   return 'badge-support';
 }
 
-function loadSavedProfiles(): BirthInput[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 export function App() {
   const [form, setForm] = useState<BirthInput>(DEFAULT_FORM);
-  const [savedProfiles, setSavedProfiles] = useState<BirthInput[]>(() => loadSavedProfiles());
   const [showCustomCoords, setShowCustomCoords] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [chartStyle, setChartStyle] = useState<'NORTH' | 'SOUTH' | 'EAST'>('NORTH');
   const [compareVarga, setCompareVarga] = useState<string>('D9');
   const [remedyFilter, setRemedyFilter] = useState<string>('ALL');
   const [paddhatiSubTab, setPaddhatiSubTab] = useState<'KP' | 'JAIMINI' | 'LAL_KITAB' | 'BNN' | 'SBC' | 'ROADMAP'>('KP');
+  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>('VARSHAPHAL');
   const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
   const [selectedMdIndex, setSelectedMdIndex] = useState<number | null>(null);
   const [selectedAdIndex, setSelectedAdIndex] = useState<number | null>(null);
@@ -118,74 +116,71 @@ export function App() {
   const [data, setData] = useState<AnalysisResponse | null>(null);
   const [meta, setMeta] = useState<SystemsMeta | null>(null);
 
-  // Cloud Sync / C# platform-api state
-  const [authToken, setAuthToken] = useState<string | null>(() => window.localStorage.getItem('jyotish_jwt_token'));
-  const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
-    try {
-      const raw = window.localStorage.getItem('jyotish_auth_user');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  // Firebase Auth & Firestore state (all listeners gated inside onAuthStateChanged)
+  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
+  const [savedProfiles, setSavedProfiles] = useState<SavedBirthProfile[]>([]);
+  const [remedyPlans, setRemedyPlans] = useState<TrackedRemedyPlan[]>([]);
+  const [matchHistory, setMatchHistory] = useState<SavedMatchmaking[]>([]);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [unreadAlerts, setUnreadAlerts] = useState(0);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [pdfBusy, setPdfBusy] = useState(false);
   const [trackedMsg, setTrackedMsg] = useState<string | null>(null);
 
-  const handleAuthChange = (token: string | null, user: AuthUser | null) => {
-    setAuthToken(token);
-    setAuthUser(user);
-    if (token && user) {
-      window.localStorage.setItem('jyotish_jwt_token', token);
-      window.localStorage.setItem('jyotish_auth_user', JSON.stringify(user));
-    } else {
-      window.localStorage.removeItem('jyotish_jwt_token');
-      window.localStorage.removeItem('jyotish_auth_user');
-      setUnreadAlerts(0);
-    }
-  };
+  useEffect(() => {
+    let unsubProfiles: (() => void) | null = null;
+    let unsubRemedies: (() => void) | null = null;
+    let unsubMatches: (() => void) | null = null;
 
-  const handleExportPdf = async () => {
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      unsubProfiles?.();
+      unsubRemedies?.();
+      unsubMatches?.();
+      unsubProfiles = null;
+      unsubRemedies = null;
+      unsubMatches = null;
+      setFbUser(user);
+
+      if (!user) {
+        setSavedProfiles([]);
+        setRemedyPlans([]);
+        setMatchHistory([]);
+        return;
+      }
+
+      unsubProfiles = subscribeBirthProfiles(user.uid, setSavedProfiles);
+      unsubRemedies = subscribeRemedyPlans(user.uid, setRemedyPlans);
+      unsubMatches = subscribeMatchmakingRecords(user.uid, setMatchHistory);
+    });
+
+    return () => {
+      unsubAuth();
+      unsubProfiles?.();
+      unsubRemedies?.();
+      unsubMatches?.();
+    };
+  }, []);
+
+  const handleExportPdf = () => {
     if (!data) return;
-    setPdfBusy(true);
-    try {
-      await downloadQuestPdfReport(form);
-    } catch {
-      // Graceful fallback to browser print-to-PDF if C# platform-api is not running
-      window.print();
-    } finally {
-      setPdfBusy(false);
-    }
+    window.print();
   };
 
   const handleTrackRemedy = async (rem: { planet: string; category: string; tradition: string; title: string; instructions: string; safety_note: string }) => {
-    if (!authToken) {
-      setAccountOpen(true);
-      return;
-    }
     try {
-      await createRemedyPlan(authToken, {
-        planet: rem.planet,
-        category: rem.category,
-        tradition: rem.tradition,
-        title: rem.title,
-        instructions: rem.instructions,
-        safetyNote: rem.safety_note,
-        targetDays: 40,
-      });
-      setTrackedMsg(`Added "${rem.title}" to Cloud Remedy Tracker.`);
-      setRefreshTick((t) => t + 1);
+      let current = auth.currentUser;
+      if (!current) {
+        current = await signInWithGoogle();
+      }
+      if (!current) return;
+      await createRemedyPlanDoc(current.uid, rem);
+      setTrackedMsg(`Added "${rem.title}" to your Remedy Tracker.`);
       window.setTimeout(() => setTrackedMsg(null), 3500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to save remedy plan.');
+      setAccountOpen(true);
+      setError(e instanceof Error ? e.message : 'Sign in with Google to track remedies.');
     }
   };
 
   useEffect(() => {
     fetchSystemsMeta().then(setMeta).catch(() => setMeta(null));
-    // Auto-run initial example analysis so the workspace shows live Swiss Ephemeris data immediately
     handleAnalyze(DEFAULT_FORM);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -196,11 +191,9 @@ export function App() {
     try {
       const result = await analyzeHoroscope(payload);
       setData(result);
-      // Auto-expand top concerned or highest-pressure domain
       if (result.diagnosis.domains.length > 0) {
         setExpandedDomain(result.diagnosis.domains[0].domain);
       }
-      // Pre-select active Mahadasha & Antardasha for explorer
       const mdIdx = result.dashas.mahadashas.findIndex((m) => m.is_active);
       setSelectedMdIndex(mdIdx >= 0 ? mdIdx : 0);
       const adIdx = mdIdx >= 0
@@ -208,24 +201,31 @@ export function App() {
         : 0;
       setSelectedAdIndex(adIdx >= 0 ? adIdx : 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach astro-engine service.');
+      setError(err instanceof Error ? err.message : 'Unable to calculate chart right now.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSaveProfile = () => {
-    const cleanName = form.full_name.trim() || 'Saved Profile';
-    const entry = { ...form, full_name: cleanName };
-    const next = [entry, ...savedProfiles.filter((p) => p.full_name !== cleanName)].slice(0, 8);
-    setSavedProfiles(next);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const handleSaveProfile = async () => {
+    try {
+      let current = auth.currentUser;
+      if (!current) {
+        current = await signInWithGoogle();
+      }
+      if (!current) return;
+      await createBirthProfileDoc(current.uid, form);
+      setTrackedMsg(`Saved "${form.full_name}" to your charts.`);
+      window.setTimeout(() => setTrackedMsg(null), 3500);
+    } catch (e) {
+      setAccountOpen(true);
+      setError(e instanceof Error ? e.message : 'Sign in with Google to save birth profiles.');
+    }
   };
 
-  const handleDeleteProfile = (name: string) => {
-    const next = savedProfiles.filter((p) => p.full_name !== name);
-    setSavedProfiles(next);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const handleDeleteProfile = async (id: string) => {
+    if (!auth.currentUser) return;
+    await removeBirthProfileDoc(id);
   };
 
   const handlePlaceSelect = (place: PlaceItem) => {
@@ -263,7 +263,7 @@ export function App() {
           </div>
           <div>
             <h1>Jyotish Studio</h1>
-            <div className="brand-subtitle">Swiss Ephemeris · Multi-Paddhati Vedic Astrology &amp; Upaya Workbench</div>
+            <div className="brand-subtitle">Multi-Paddhati Vedic Astrology &amp; Upaya Analysis</div>
           </div>
         </div>
 
@@ -280,21 +280,20 @@ export function App() {
             type="button"
             className="btn"
             onClick={() => setAccountOpen(true)}
-            title="Cloud Auth, Profiles, Remedy Tracker & Transit Alerts"
+            title="Saved Charts, Remedy Tracker & Match History"
           >
             <User size={15} />
-            {authUser ? authUser.displayName : 'Account / Sync'}
-            {unreadAlerts > 0 && <span className="badge badge-friction">{unreadAlerts}</span>}
+            {fbUser ? (fbUser.displayName || 'My Charts') : 'Sign in with Google'}
           </button>
           <button
             type="button"
             className="btn"
             onClick={handleExportPdf}
-            disabled={!data || pdfBusy}
-            title="Download QuestPDF report (falls back to print-to-PDF if C# API is offline)"
+            disabled={!data}
+            title="Print or Save as PDF"
           >
             <Printer size={15} />
-            {pdfBusy ? 'Generating PDF...' : 'Export PDF'}
+            Print / PDF
           </button>
         </div>
       </header>
@@ -305,19 +304,38 @@ export function App() {
           <div>
             <h3>Birth Chart &amp; Current Concern Input</h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-              All longitudes, dashas, and transits are computed deterministically via Swiss Ephemeris with historical timezone/DST accuracy.
+              Longitudes, dashas, and transits are computed sidereally using exact historical timezone and daylight-saving rules.
             </p>
           </div>
           {savedProfiles.length > 0 && (
             <div className="saved-profiles-bar">
               <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', fontWeight: 600 }}>Saved:</span>
               {savedProfiles.map((sp) => (
-                <span key={sp.full_name} className="profile-pill" onClick={() => { setForm(sp); handleAnalyze(sp); }}>
-                  {sp.full_name}
+                <span
+                  key={sp.id}
+                  className="profile-pill"
+                  onClick={() => {
+                    const loaded: BirthInput = {
+                      full_name: sp.fullName,
+                      birth_date: sp.birthDate,
+                      birth_time: sp.birthTime,
+                      place_name: sp.placeName,
+                      latitude: sp.latitude,
+                      longitude: sp.longitude,
+                      iana_timezone: sp.ianaTimezone,
+                      ayanamsa: sp.ayanamsa,
+                      node_type: sp.nodeType,
+                      house_system: 'WHOLE_SIGN',
+                    };
+                    setForm(loaded);
+                    handleAnalyze(loaded);
+                  }}
+                >
+                  {sp.fullName}
                   <button
                     type="button"
-                    aria-label={`Remove ${sp.full_name}`}
-                    onClick={(e) => { e.stopPropagation(); handleDeleteProfile(sp.full_name); }}
+                    aria-label={`Remove ${sp.fullName}`}
+                    onClick={(e) => { e.stopPropagation(); handleDeleteProfile(sp.id); }}
                   >
                     ×
                   </button>
@@ -548,7 +566,7 @@ export function App() {
           { id: 'charts', label: 'Charts, SAV & Yogas', icon: Compass },
           { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
           { id: 'paddhatis', label: 'KP · Jaimini · Nadi · SBC', icon: BookOpen },
-          { id: 'tools', label: 'Varshaphal · Muhurta · Prashna', icon: Sparkles },
+          { id: 'tools', label: 'Tools · BTR · Ayanamsa', icon: Sparkles },
           { id: 'matchmaking', label: 'Matchmaking', icon: HeartHandshake },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -604,6 +622,17 @@ export function App() {
                   : data.diagnosis.gochara.dhaiya?.description}
               </div>
             </div>
+          )}
+
+          {/* Detailed What & When Event Forecast */}
+          {data.event_forecast && (
+            <EventsPanel
+              forecast={data.event_forecast}
+              onOpenCalibration={(sub) => {
+                setToolsSubTab(sub);
+                setActiveTab('tools');
+              }}
+            />
           )}
 
           {/* Domain Diagnosis List */}
@@ -1625,6 +1654,7 @@ export function App() {
           form={form}
           chartStyle={chartStyle}
           signs={data?.signs ?? []}
+          initialSub={toolsSubTab}
         />
       )}
 
@@ -1633,16 +1663,15 @@ export function App() {
       <AccountModal
         open={accountOpen}
         onClose={() => setAccountOpen(false)}
-        token={authToken}
-        user={authUser}
+        user={fbUser}
         currentForm={form}
-        onAuthChange={handleAuthChange}
+        profiles={savedProfiles}
+        remedyPlans={remedyPlans}
+        matchHistory={matchHistory}
         onLoadProfile={(loaded) => {
           setForm(loaded);
           handleAnalyze(loaded);
         }}
-        onUnreadCountChange={setUnreadAlerts}
-        refreshTick={refreshTick}
       />
     </div>
   );

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { HeartHandshake, AlertCircle } from 'lucide-react';
+import { HeartHandshake, AlertCircle, Save } from 'lucide-react';
 import { runMatchmaking } from '../api';
+import { auth, signInWithGoogle } from '../firebase';
+import { createMatchmakingRecordDoc } from '../firestoreService';
 import type { BirthInput, MatchmakingResult, PlaceItem } from '../types';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
 
@@ -62,6 +64,26 @@ export function MatchmakingTab() {
     }
   };
 
+  const handleSaveMatch = async () => {
+    if (!result) return;
+    try {
+      let current = auth.currentUser;
+      if (!current) {
+        current = await signInWithGoogle();
+      }
+      if (!current) return;
+      await createMatchmakingRecordDoc(current.uid, {
+        partnerAName: result.partner_a.label,
+        partnerBName: result.partner_b.label,
+        totalScore: result.total_score,
+        verdict: result.verdict,
+        summary: result.mangal_comparison,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in with Google to save comparisons.');
+    }
+  };
+
   return (
     <div className="section-stack">
       <div className="panel">
@@ -72,10 +94,18 @@ export function MatchmakingTab() {
               36-point Moon Nakshatra compatibility with Nadi/Bhakoot cancellation rules and Mangal Dosha comparison.
             </p>
           </div>
-          <button type="button" className="btn btn-primary" onClick={handleCompare} disabled={loading}>
-            <HeartHandshake size={16} />
-            {loading ? 'Calculating...' : 'Compare Charts'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {result && (
+              <button type="button" className="btn" onClick={handleSaveMatch}>
+                <Save size={15} />
+                Save Result
+              </button>
+            )}
+            <button type="button" className="btn btn-primary" onClick={handleCompare} disabled={loading}>
+              <HeartHandshake size={16} />
+              {loading ? 'Calculating...' : 'Compare Charts'}
+            </button>
+          </div>
         </div>
 
         <div className="two-col">

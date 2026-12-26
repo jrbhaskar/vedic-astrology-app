@@ -1,145 +1,89 @@
-import { useEffect, useState } from 'react';
-import { Bell, Check, LogOut, Trash2, User, X } from 'lucide-react';
+import { useState } from 'react';
+import { Check, LogOut, Trash2, User, X } from 'lucide-react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { getStandaloneUrl, isEmbeddedPreview, signInWithGoogle, signOutUser } from '../firebase';
 import {
-  checkInRemedyPlan,
-  deleteCloudProfile,
-  deleteRemedyPlan,
-  fetchCloudProfiles,
-  fetchRemedyPlans,
-  fetchTransitAlerts,
-  loginAccount,
-  markAlertRead,
-  registerAccount,
-  saveCloudProfile,
-  type AuthUser,
-  type CloudProfile,
-  type CloudRemedyPlan,
-  type TransitAlertItem,
-} from '../api';
+  checkInRemedyPlanDoc,
+  createBirthProfileDoc,
+  removeBirthProfileDoc,
+  removeRemedyPlanDoc,
+  type SavedBirthProfile,
+  type SavedMatchmaking,
+  type TrackedRemedyPlan,
+} from '../firestoreService';
 import type { BirthInput } from '../types';
 
 interface AccountModalProps {
   open: boolean;
   onClose: () => void;
-  token: string | null;
-  user: AuthUser | null;
+  user: FirebaseUser | null;
   currentForm: BirthInput;
-  onAuthChange: (token: string | null, user: AuthUser | null) => void;
+  profiles: SavedBirthProfile[];
+  remedyPlans: TrackedRemedyPlan[];
+  matchHistory: SavedMatchmaking[];
   onLoadProfile: (input: BirthInput) => void;
-  onUnreadCountChange: (count: number) => void;
-  refreshTick: number;
 }
 
 export function AccountModal({
   open,
   onClose,
-  token,
   user,
   currentForm,
-  onAuthChange,
+  profiles,
+  remedyPlans,
+  matchHistory,
   onLoadProfile,
-  onUnreadCountChange,
-  refreshTick,
 }: AccountModalProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [section, setSection] = useState<'PROFILES' | 'REMEDIES' | 'ALERTS'>('PROFILES');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [section, setSection] = useState<'PROFILES' | 'REMEDIES' | 'MATCHES'>('PROFILES');
   const [error, setError] = useState<string | null>(null);
+  const [showOpenLink, setShowOpenLink] = useState(isEmbeddedPreview());
   const [busy, setBusy] = useState(false);
-
-  const [profiles, setProfiles] = useState<CloudProfile[]>([]);
-  const [plans, setPlans] = useState<CloudRemedyPlan[]>([]);
-  const [alerts, setAlerts] = useState<TransitAlertItem[]>([]);
-
-  const loadAll = async (t: string) => {
-    try {
-      const [pRes, rRes, aRes] = await Promise.all([
-        fetchCloudProfiles(t),
-        fetchRemedyPlans(t),
-        fetchTransitAlerts(t),
-      ]);
-      setProfiles(pRes.profiles);
-      setPlans(rRes.plans);
-      setAlerts(aRes.alerts);
-      onUnreadCountChange(aRes.alerts.filter((a) => !a.isRead).length);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to sync with C# platform-api (port 5080).');
-    }
-  };
-
-  useEffect(() => {
-    if (token && (open || refreshTick > 0)) {
-      loadAll(token);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, token, refreshTick]);
 
   if (!open) return null;
 
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignIn = async () => {
     setBusy(true);
     setError(null);
     try {
-      const res = mode === 'login'
-        ? await loginAccount(email, password)
-        : await registerAccount(email, password, displayName);
-      onAuthChange(res.token, res.user);
-      setPassword('');
+      await signInWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const code = (err as { code?: string })?.code ?? '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        setShowOpenLink(true);
+        setError('Please complete Google Sign-In in a standalone browser window.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to sign in right now.');
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const handleSaveCurrent = async () => {
-    if (!token) return;
+    if (!user) return;
     setBusy(true);
     setError(null);
     try {
-      await saveCloudProfile(token, currentForm);
-      await loadAll(token);
+      await createBirthProfileDoc(user.uid, currentForm);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      setError(err instanceof Error ? err.message : 'Unable to save birth profile.');
     } finally {
       setBusy(false);
     }
   };
 
-  const handleCheckIn = async (id: string) => {
-    if (!token) return;
-    try {
-      const updated = await checkInRemedyPlan(token, id);
-      setPlans((prev) => prev.map((p) => (p.id === id ? updated : p)));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Check-in failed.');
-    }
-  };
-
-  const handleMarkRead = async (id: string) => {
-    if (!token) return;
-    try {
-      const updated = await markAlertRead(token, id);
-      setAlerts((prev) => {
-        const next = prev.map((a) => (a.id === id ? updated : a));
-        onUnreadCountChange(next.filter((a) => !a.isRead).length);
-        return next;
-      });
-    } catch {
-      // ignore transient error
-    }
-  };
-
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Cloud Account and Sync">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Account and Saved Charts">
       <div className="modal-card">
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <User size={18} color="#a65e1e" />
-            <h3>{user ? `${user.displayName} · Cloud Sync` : 'Account & Cloud Sync'}</h3>
+            <h3>{user ? `${user.displayName || user.email} · Saved Charts` : 'Sign In & Saved Charts'}</h3>
           </div>
           <button type="button" className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close modal">
             <X size={16} />
@@ -152,52 +96,41 @@ export function AccountModal({
           </div>
         )}
 
-        {!token || !user ? (
-          <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              Sign in to the C# <span className="mono">platform-api</span> (PostgreSQL / SQLite) to sync family birth profiles, track daily remedy adherence, and receive Sade Sati transit alerts.
+        {!user ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+              Sign in with Google to save family birth charts, track your daily Upaya adherence, and keep compatibility comparisons synced across devices.
             </p>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : ''}`} onClick={() => setMode('login')}>
-                Sign In
-              </button>
-              <button type="button" className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : ''}`} onClick={() => setMode('register')}>
-                Create Account
-              </button>
-            </div>
-            {mode === 'register' && (
-              <div className="field">
-                <label htmlFor="auth-name">Display Name</label>
-                <input id="auth-name" type="text" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-              </div>
-            )}
-            <div className="field">
-              <label htmlFor="auth-email">Email</label>
-              <input id="auth-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="auth-pass">Password (min 6 characters)</label>
-              <input id="auth-pass" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Register & Sign In'}
+            <button type="button" className="btn btn-primary" onClick={handleSignIn} disabled={busy}>
+              {busy ? 'Opening Google Sign-In...' : 'Sign in with Google'}
             </button>
-          </form>
+            {showOpenLink && (
+              <a
+                href={getStandaloneUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                style={{ textDecoration: 'none', textAlign: 'center' }}
+              >
+                Open in Browser to Sign In
+              </a>
+            )}
+          </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button type="button" className={`btn btn-sm ${section === 'PROFILES' ? 'btn-primary' : ''}`} onClick={() => setSection('PROFILES')}>
                   Profiles ({profiles.length})
                 </button>
                 <button type="button" className={`btn btn-sm ${section === 'REMEDIES' ? 'btn-primary' : ''}`} onClick={() => setSection('REMEDIES')}>
-                  Remedy Tracker ({plans.length})
+                  Remedy Tracker ({remedyPlans.length})
                 </button>
-                <button type="button" className={`btn btn-sm ${section === 'ALERTS' ? 'btn-primary' : ''}`} onClick={() => setSection('ALERTS')}>
-                  <Bell size={13} /> Alerts ({alerts.filter((a) => !a.isRead).length})
+                <button type="button" className={`btn btn-sm ${section === 'MATCHES' ? 'btn-primary' : ''}`} onClick={() => setSection('MATCHES')}>
+                  Matches ({matchHistory.length})
                 </button>
               </div>
-              <button type="button" className="btn btn-sm" onClick={() => onAuthChange(null, null)}>
+              <button type="button" className="btn btn-sm" onClick={() => signOutUser()}>
                 <LogOut size={13} /> Sign Out
               </button>
             </div>
@@ -205,10 +138,10 @@ export function AccountModal({
             {section === 'PROFILES' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} onClick={handleSaveCurrent} disabled={busy}>
-                  Save Current Chart (“{currentForm.full_name}”) to Cloud
+                  Save Current Chart (“{currentForm.full_name}”)
                 </button>
                 {profiles.length === 0 ? (
-                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>No cloud profiles saved yet.</p>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>No saved birth profiles yet.</p>
                 ) : (
                   profiles.map((p) => (
                     <div key={p.id} className="panel-subtle" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -244,10 +177,7 @@ export function AccountModal({
                           type="button"
                           className="btn btn-sm btn-ghost"
                           aria-label="Delete profile"
-                          onClick={async () => {
-                            await deleteCloudProfile(token, p.id);
-                            setProfiles((prev) => prev.filter((x) => x.id !== p.id));
-                          }}
+                          onClick={() => removeBirthProfileDoc(p.id)}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -260,12 +190,12 @@ export function AccountModal({
 
             {section === 'REMEDIES' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {plans.length === 0 ? (
+                {remedyPlans.length === 0 ? (
                   <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
                     No tracked remedies yet. Click <strong>“Track Remedy”</strong> on any card in the Remedies tab.
                   </p>
                 ) : (
-                  plans.map((pl) => {
+                  remedyPlans.map((pl) => {
                     const pct = Math.min(100, Math.round((pl.completedDays / pl.targetDays) * 100));
                     return (
                       <div key={pl.id} className="panel-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -282,17 +212,19 @@ export function AccountModal({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
                           <span className="mono">{pl.completedDays} / {pl.targetDays} days ({pct}%)</span>
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button type="button" className="btn btn-sm btn-primary" onClick={() => handleCheckIn(pl.id)} disabled={pl.status === 'COMPLETED'}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => checkInRemedyPlanDoc(pl)}
+                              disabled={pl.status === 'COMPLETED'}
+                            >
                               <Check size={13} /> Check In Today
                             </button>
                             <button
                               type="button"
                               className="btn btn-sm btn-ghost"
                               aria-label="Delete remedy plan"
-                              onClick={async () => {
-                                await deleteRemedyPlan(token, pl.id);
-                                setPlans((prev) => prev.filter((x) => x.id !== pl.id));
-                              }}
+                              onClick={() => removeRemedyPlanDoc(pl.id)}
                             >
                               <Trash2 size={14} />
                             </button>
@@ -305,24 +237,19 @@ export function AccountModal({
               </div>
             )}
 
-            {section === 'ALERTS' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {alerts.length === 0 ? (
-                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                    No transit alerts yet. The background worker checks saved profiles for active Sade Sati phases.
-                  </p>
+            {section === 'MATCHES' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {matchHistory.length === 0 ? (
+                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>No saved compatibility comparisons yet.</p>
                 ) : (
-                  alerts.map((al) => (
-                    <div key={al.id} className="panel-subtle" style={{ opacity: al.isRead ? 0.72 : 1, display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                      <div>
-                        <strong>{al.profileName}: {al.title}</strong>
-                        <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 2 }}>{al.message}</p>
+                  matchHistory.map((m) => (
+                    <div key={m.id} className="panel-subtle">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong>{m.partnerAName} × {m.partnerBName}</strong>
+                        <span className="mono badge badge-support">{m.totalScore} / 36</span>
                       </div>
-                      {!al.isRead && (
-                        <button type="button" className="btn btn-sm" onClick={() => handleMarkRead(al.id)}>
-                          Mark Read
-                        </button>
-                      )}
+                      <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 3 }}>{m.verdict}</p>
+                      <p style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: 2 }}>{m.summary}</p>
                     </div>
                   ))
                 )}

@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "BirthProfile": {
+      "title": "Birth Profile",
+      "description": "Saved natal birth details owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "fullName": { "type": "string", "description": "Display name for the birth chart", "maxLength": 120 },
+        "birthDate": { "type": "string", "description": "Local civil birth date YYYY-MM-DD", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "birthTime": { "type": "string", "description": "Local civil birth time HH:MM", "pattern": "^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$", "maxLength": 8 },
+        "placeName": { "type": "string", "description": "Human-readable birthplace label", "maxLength": 160 },
+        "latitude": { "type": "number", "description": "Latitude in degrees (-90 to 90)" },
+        "longitude": { "type": "number", "description": "Longitude in degrees (-180 to 180)" },
+        "ianaTimezone": { "type": "string", "description": "IANA timezone name", "maxLength": 80 },
+        "ayanamsa": { "type": "string", "description": "Selected Ayanamsa key", "maxLength": 40 },
+        "nodeType": { "type": "string", "description": "TRUE_NODE or MEAN_NODE", "maxLength": 20 },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 40 }
+      },
+      "required": ["ownerId", "fullName", "birthDate", "birthTime", "placeName", "latitude", "longitude", "ianaTimezone", "ayanamsa", "nodeType", "createdAt"]
+    },
+    "RemedyPlan": {
+      "title": "Remedy Plan",
+      "description": "Personal Upaya adherence plan tracked by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "planet": { "type": "string", "description": "Root planet name", "maxLength": 20 },
+        "category": { "type": "string", "description": "Remedy category", "maxLength": 40 },
+        "tradition": { "type": "string", "description": "PARASHARI or LAL_KITAB", "maxLength": 30 },
+        "title": { "type": "string", "description": "Short remedy title", "maxLength": 180 },
+        "instructions": { "type": "string", "description": "Actionable remedy text", "maxLength": 1000 },
+        "safetyNote": { "type": "string", "description": "Optional safety guidance", "maxLength": 400 },
+        "startDate": { "type": "string", "description": "Start date YYYY-MM-DD", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "targetDays": { "type": "number", "description": "Planned duration in days (1..365)" },
+        "completedDays": { "type": "number", "description": "Checked-in days count (0..365)" },
+        "lastCheckInDate": { "type": "string", "description": "Last check-in date YYYY-MM-DD or empty", "maxLength": 10 },
+        "status": { "type": "string", "description": "ACTIVE or COMPLETED", "maxLength": 20 },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 40 }
+      },
+      "required": ["ownerId", "planet", "category", "tradition", "title", "instructions", "startDate", "targetDays", "completedDays", "status", "createdAt"]
+    },
+    "MatchmakingRecord": {
+      "title": "Matchmaking Record",
+      "description": "Saved Ashta Koota compatibility comparison result.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner", "maxLength": 128 },
+        "partnerAName": { "type": "string", "description": "Partner A display name", "maxLength": 120 },
+        "partnerBName": { "type": "string", "description": "Partner B display name", "maxLength": 120 },
+        "totalScore": { "type": "number", "description": "Ashta Koota total score (0..36)" },
+        "verdict": { "type": "string", "description": "Compatibility summary label", "maxLength": 160 },
+        "summary": { "type": "string", "description": "Compact Mangal and moon-sign note", "maxLength": 400 },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 40 }
+      },
+      "required": ["ownerId", "partnerAName", "partnerBName", "totalScore", "verdict", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/birth_profiles/{profileId}": {
+      "schema": "BirthProfile",
+      "description": "User-owned saved birth chart profiles."
+    },
+    "/remedy_plans/{planId}": {
+      "schema": "RemedyPlan",
+      "description": "User-owned tracked remedy adherence plans."
+    },
+    "/matchmaking_records/{recordId}": {
+      "schema": "MatchmakingRecord",
+      "description": "User-owned saved matchmaking results."
+    }
+  }
+}
