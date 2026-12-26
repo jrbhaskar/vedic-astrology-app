@@ -330,7 +330,7 @@ def test_concern_answer_routing_and_safety():
     })
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["meta"]["engine_version"] == "2.5.0"
+    assert d1["meta"]["engine_version"] == "2.6.0"
     ca = d1["concern_answer"]
     assert ca is not None
     assert ca["matched_explicitly"] is True
@@ -404,5 +404,58 @@ def test_daily_weekly_yearly_forecasts():
     diag = client.post("/api/v1/diagnose", json={**payload, "as_of_date": "2026-12-26"})
     assert diag.status_code == 200
     assert "forecasts" in diag.json()
+
+
+def test_full_panchang_surya_and_drik():
+    # 1. Verify Kanchi Peetha PDF Ugadi 2017-03-28 (Sri Hemalamba, Shaka 1939, Chaitra Shukla Pratipada)
+    ugadi = client.post("/api/v1/panchang/full", json={
+        "date": "2017-03-28",
+        "latitude": 17.3850,
+        "longitude": 78.4867,
+        "iana_timezone": "Asia/Kolkata",
+        "method": "SURYA_SIDDHANTA",
+    })
+    assert ugadi.status_code == 200
+    ud = ugadi.json()
+    assert ud["method"] == "SURYA_SIDDHANTA"
+    assert ud["epoch"]["shaka_samvat"] == 1939
+    assert ud["epoch"]["amanta_month"] == "Chaitra"
+    assert ud["pancha_anga"]["tithi"]["name"].startswith("Shukla Pratipada")
+
+    # 2. Verify today 2026-12-26 New Delhi (Drik Parabhava Shaka 1948 + Surya Siddhanta side-by-side)
+    today = client.post("/api/v1/panchang/full", json={
+        "date": "2026-12-26",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "iana_timezone": "Asia/Kolkata",
+        "method": "SURYA_SIDDHANTA",
+    })
+    assert today.status_code == 200
+    td = today.json()
+    assert td["epoch"]["shaka_samvat"] == 1948
+    assert td["epoch"]["samvatsara"] == "Parabhava"
+    assert td["comparison"]["surya_tithi"] == td["pancha_anga"]["tithi"]["name"]
+    assert "Krishna Tritiya" in td["comparison"]["drik_tithi"]
+    assert td["comparison"]["drik_nakshatra"] == "Pushya"
+    assert len(td["choghadiya"]["day"]) == 8
+    assert len(td["gowri_panchangam"]["day"]) == 8
+    assert len(td["horas"]["day"]) == 12
+    assert len(td["horas"]["night"]) == 12
+    assert len(td["udaya_lagna"]) >= 12
+    assert any(x["name"] == "Rahu Kalam" for x in td["inauspicious_timings"])
+    assert any(x["name"] == "Abhijit Muhurta" for x in td["auspicious_timings"])
+
+    # 3. Verify Drik toggle mode works identically
+    drik = client.post("/api/v1/panchang/full", json={
+        "date": "2026-12-26",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "iana_timezone": "Asia/Kolkata",
+        "method": "DRIK_GANITA",
+    })
+    assert drik.status_code == 200
+    assert drik.json()["method"] == "DRIK_GANITA"
+    assert drik.json()["pancha_anga"]["nakshatra"]["name"] == "Pushya"
+
 
 

@@ -5,6 +5,7 @@ import type {
   BtrEventInput,
   BtrResult,
   ForecastsData,
+  FullPanchangData,
   MatchmakingResult,
   MuhurtaResult,
   PlaceItem,
@@ -127,6 +128,19 @@ export function fetchPeriodicForecasts(
       target_date: targetDate,
       target_year: targetYear,
     }),
+  });
+}
+
+export function fetchFullPanchang(params: {
+  date: string;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<FullPanchangData> {
+  return requestJson('/api/v1/panchang/full', {
+    method: 'POST',
+    body: JSON.stringify(params),
   });
 }
 

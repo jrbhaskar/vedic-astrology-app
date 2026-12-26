@@ -20,6 +20,7 @@ from .analyzers.muhurta import scan_muhurta_dates
 from .analyzers.nadi import analyze_bnn
 from .analyzers.narrative import build_grounded_narrative
 from .analyzers.paddhatis import analyze_jaimini, analyze_kp, analyze_lal_kitab
+from .analyzers.panchang_full import compute_full_panchang
 from .analyzers.parashari import analyze_parashari
 from .analyzers.prashna import PRASHNA_TOPICS, evaluate_kp_prashna
 from .analyzers.sbc import analyze_sbc
@@ -105,6 +106,14 @@ class ForecastsRequest(BirthData):
     target_year: int | None = Field(default=None, ge=1900, le=2100)
 
 
+class FullPanchangRequest(BaseModel):
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -156,7 +165,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.5.0",
+            "engine_version": "2.6.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -216,9 +225,23 @@ def get_periodic_forecasts(req: ForecastsRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"Forecast calculation failed: {exc}") from exc
 
 
+@app.post("/api/v1/panchang/full")
+def get_full_panchang(req: FullPanchangRequest) -> dict:
+    try:
+        return compute_full_panchang(
+            target_date_str=req.date,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Full panchang calculation failed: {exc}") from exc
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.5.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.6.0"}
 
 
 @app.get("/api/v1/meta/systems")

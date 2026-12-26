@@ -39,6 +39,7 @@ import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
+import { PanchangTab } from './components/PanchangTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
@@ -48,7 +49,7 @@ const SamudrikaTab = lazy(() =>
   import('./components/SamudrikaTab').then((m) => ({ default: m.SamudrikaTab })),
 );
 
-type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
+type TabKey = 'overview' | 'panchang' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
 
 const DEFAULT_FORM: BirthInput = {
   full_name: 'Aarav Sharma',
@@ -594,6 +595,7 @@ export function App() {
       <nav className="tabs-bar no-print" aria-label="Workspace sections">
         {[
           { id: 'overview', label: 'Problems & Timeline', icon: Activity },
+          { id: 'panchang', label: 'Panchang', icon: Sun },
           { id: 'remedies', label: 'Remedies', icon: ShieldAlert },
           { id: 'charts', label: 'Charts & Yogas', icon: Compass },
           { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
@@ -618,7 +620,7 @@ export function App() {
       </nav>
 
       {/* Main Content Area */}
-      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && (
+      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && (
         <div className="panel empty-state" style={{ marginTop: 20 }}>
           <h2>Enter birth details to generate analysis</h2>
           <p style={{ marginTop: 6 }}>
@@ -1699,6 +1701,15 @@ export function App() {
           chartStyle={chartStyle}
           signs={data?.signs ?? []}
           initialSub={toolsSubTab}
+        />
+      )}
+
+      {activeTab === 'panchang' && (
+        <PanchangTab
+          defaultPlace={form.place_name}
+          defaultLat={form.latitude}
+          defaultLon={form.longitude}
+          defaultTz={form.iana_timezone}
         />
       )}
 

@@ -749,5 +749,98 @@ export interface ForecastsData {
   disclaimer: string;
 }
 
+export interface PanchangSlot {
+  name: string;
+  range: string;
+  quality?: string;
+}
+
+export interface FullPanchangData {
+  date: string;
+  timezone: string;
+  latitude: number;
+  longitude: number;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  method_label: string;
+  alternate_label: string;
+  weekday: { name: string; sanskrit: string; lord: string };
+  astronomy: {
+    sunrise: string;
+    sunset: string;
+    moonrise: string;
+    moonset: string;
+    dinamana: string;
+    ratrimana: string;
+    madhyahna: string;
+  };
+  epoch: {
+    samvatsara: string;
+    shaka_samvat: number;
+    vikram_samvat: number;
+    kaliyuga_year: number;
+    kali_ahargana_days: number;
+    amanta_month: string;
+    purnimanta_month: string;
+    vedic_ritu: string;
+    drik_ritu: string;
+    vedic_ayana: string;
+    drik_ayana: string;
+    raja_of_year: string;
+    mantri_of_year: string;
+  };
+  pancha_anga: {
+    tithi: { index: number; name: string; paksha: string; end_time: string; next_name: string };
+    nakshatra: {
+      index: number;
+      name: string;
+      lord: string;
+      end_time: string;
+      next_name: string;
+      padas: { nakshatra: string; pada: number; end_time: string }[];
+    };
+    yoga: { index: number; name: string; end_time: string; next_name: string };
+    karanas: { name: string; end_time: string; is_bhadra: boolean }[];
+    sun_sign: string;
+    sun_dms: string;
+    moon_sign: string;
+    moon_dms: string;
+    sun_nakshatra: string;
+  };
+  yogas_and_shool: {
+    anandadi_yoga: string;
+    disha_shool: string;
+  };
+  auspicious_timings: PanchangSlot[];
+  inauspicious_timings: PanchangSlot[];
+  chandrabalam: { good_moon_signs: string[]; ashtama_chandra_sign: string };
+  tarabalam: { good_birth_nakshatras: string[] };
+  choghadiya: { day: PanchangSlot[]; night: PanchangSlot[] };
+  gowri_panchangam: { day: PanchangSlot[]; night: PanchangSlot[] };
+  horas: { day: { index: number; lord: string; range: string }[]; night: { index: number; lord: string; range: string }[] };
+  udaya_lagna: { sign: string; sanskrit: string; range: string }[];
+  comparison: {
+    surya_tithi: string;
+    surya_tithi_end: string;
+    drik_tithi: string;
+    drik_tithi_end: string;
+    tithi_diff_min: number | null;
+    surya_nakshatra: string;
+    surya_nak_end: string;
+    drik_nakshatra: string;
+    drik_nak_end: string;
+    nak_diff_min: number | null;
+    surya_yoga: string;
+    surya_yoga_end: string;
+    drik_yoga: string;
+    drik_yoga_end: string;
+    yoga_diff_min: number | null;
+    sun_diff_deg: number;
+    moon_diff_deg: number;
+    note: string;
+  };
+  reference_note: string;
+}
+
+
 
 
