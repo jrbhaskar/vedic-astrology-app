@@ -375,7 +375,7 @@ AVAILABLE_SYSTEMS = {
     "siddhantas": [
         {"id": "DRIK", "name": "Drik Siddhanta (Drigganita)", "status": "ACTIVE", "description": "Modern observational ephemeris via Swiss Ephemeris"},
         {"id": "SURYA", "name": "Surya Siddhanta (Ayanamsa Mode)", "status": "ACTIVE", "description": "Selectable SIDM_SURYASIDDHANTA reference frame via Swiss Ephemeris"},
-        {"id": "VAKYA", "name": "Vakya Siddhanta", "status": "PLANNED", "description": "Historical Tamil/Kerala mnemonic table Panchang (optional archival plugin)"},
+        {"id": "VAKYA", "name": "Vakya Siddhanta (Ahargana Comparison)", "status": "ACTIVE", "description": "Kaliyuga Ahargana mean-longitude comparison against Drik Siddhanta"},
     ],
     "ayanamsas": [
         {"id": "LAHIRI", "name": "Lahiri (Chitrapaksha)", "status": "ACTIVE"},

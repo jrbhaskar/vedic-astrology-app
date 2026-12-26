@@ -14,8 +14,16 @@ import {
   ShieldAlert,
   Sparkles,
   Sun,
+  User,
 } from 'lucide-react';
-import { analyzeHoroscope, fetchSystemsMeta } from './api';
+import {
+  analyzeHoroscope,
+  createRemedyPlan,
+  downloadQuestPdfReport,
+  fetchSystemsMeta,
+  type AuthUser,
+} from './api';
+import { AccountModal } from './components/AccountModal';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { ToolsTab } from './components/ToolsTab';
@@ -109,6 +117,71 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<AnalysisResponse | null>(null);
   const [meta, setMeta] = useState<SystemsMeta | null>(null);
+
+  // Cloud Sync / C# platform-api state
+  const [authToken, setAuthToken] = useState<string | null>(() => window.localStorage.getItem('jyotish_jwt_token'));
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
+    try {
+      const raw = window.localStorage.getItem('jyotish_auth_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [trackedMsg, setTrackedMsg] = useState<string | null>(null);
+
+  const handleAuthChange = (token: string | null, user: AuthUser | null) => {
+    setAuthToken(token);
+    setAuthUser(user);
+    if (token && user) {
+      window.localStorage.setItem('jyotish_jwt_token', token);
+      window.localStorage.setItem('jyotish_auth_user', JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem('jyotish_jwt_token');
+      window.localStorage.removeItem('jyotish_auth_user');
+      setUnreadAlerts(0);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    if (!data) return;
+    setPdfBusy(true);
+    try {
+      await downloadQuestPdfReport(form);
+    } catch {
+      // Graceful fallback to browser print-to-PDF if C# platform-api is not running
+      window.print();
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handleTrackRemedy = async (rem: { planet: string; category: string; tradition: string; title: string; instructions: string; safety_note: string }) => {
+    if (!authToken) {
+      setAccountOpen(true);
+      return;
+    }
+    try {
+      await createRemedyPlan(authToken, {
+        planet: rem.planet,
+        category: rem.category,
+        tradition: rem.tradition,
+        title: rem.title,
+        instructions: rem.instructions,
+        safetyNote: rem.safety_note,
+        targetDays: 40,
+      });
+      setTrackedMsg(`Added "${rem.title}" to Cloud Remedy Tracker.`);
+      setRefreshTick((t) => t + 1);
+      window.setTimeout(() => setTrackedMsg(null), 3500);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to save remedy plan.');
+    }
+  };
 
   useEffect(() => {
     fetchSystemsMeta().then(setMeta).catch(() => setMeta(null));
@@ -206,12 +279,22 @@ export function App() {
           <button
             type="button"
             className="btn"
-            onClick={() => window.print()}
-            disabled={!data}
-            title="Print or Save as PDF"
+            onClick={() => setAccountOpen(true)}
+            title="Cloud Auth, Profiles, Remedy Tracker & Transit Alerts"
+          >
+            <User size={15} />
+            {authUser ? authUser.displayName : 'Account / Sync'}
+            {unreadAlerts > 0 && <span className="badge badge-friction">{unreadAlerts}</span>}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleExportPdf}
+            disabled={!data || pdfBusy}
+            title="Download QuestPDF report (falls back to print-to-PDF if C# API is offline)"
           >
             <Printer size={15} />
-            Export PDF
+            {pdfBusy ? 'Generating PDF...' : 'Export PDF'}
           </button>
         </div>
       </header>
@@ -687,6 +770,13 @@ export function App() {
               </div>
             </div>
 
+            {trackedMsg && (
+              <div className="notice" style={{ marginTop: 12, background: 'var(--support-soft)', color: 'var(--support)', borderColor: '#b7dfc9' }}>
+                <CheckCircle2 size={15} />
+                <span>{trackedMsg}</span>
+              </div>
+            )}
+
             <div className="two-col" style={{ marginTop: 16 }}>
               {filteredRemedies.map((rem, idx) => (
                 <div key={idx} className="panel-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -706,9 +796,12 @@ export function App() {
                       <strong>Stotra / Chant:</strong> {rem.support_stotra}
                     </p>
                   )}
-                  <p style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: 2 }}>
-                    {rem.safety_note}
-                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{rem.safety_note}</p>
+                    <button type="button" className="btn btn-sm" onClick={() => handleTrackRemedy(rem)}>
+                      Track Remedy
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1460,36 +1553,68 @@ export function App() {
           )}
 
           {paddhatiSubTab === 'ROADMAP' && meta && (
-            <div className="two-col">
-              <div className="panel">
-                <h3 style={{ marginBottom: 10 }}>Astronomical Siddhantas</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {meta.siddhantas.map((s) => (
-                    <div key={s.id} className="panel-subtle">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong>{s.name}</strong>
-                        <span className={`badge ${s.status === 'ACTIVE' ? 'badge-support' : 'badge-neutral'}`}>{s.status}</span>
+            <div className="section-stack" style={{ marginTop: 0 }}>
+              <div className="two-col">
+                <div className="panel">
+                  <h3 style={{ marginBottom: 10 }}>Astronomical Siddhantas</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {meta.siddhantas.map((s) => (
+                      <div key={s.id} className="panel-subtle">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong>{s.name}</strong>
+                          <span className={`badge ${s.status === 'ACTIVE' ? 'badge-support' : 'badge-neutral'}`}>{s.status}</span>
+                        </div>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 4 }}>{s.description}</p>
                       </div>
-                      <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 4 }}>{s.description}</p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                </div>
+
+                <div className="panel">
+                  <h3 style={{ marginBottom: 10 }}>Predictive Paddhatis</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {meta.paddhatis.map((p) => (
+                      <div key={p.id} className="panel-subtle">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong>{p.name}</strong>
+                          <span className={`badge ${p.status === 'ACTIVE' ? 'badge-support' : 'badge-neutral'}`}>{p.status}</span>
+                        </div>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 4 }}>{p.description}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className="panel">
-                <h3 style={{ marginBottom: 10 }}>Predictive Paddhatis</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {meta.paddhatis.map((p) => (
-                    <div key={p.id} className="panel-subtle">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong>{p.name}</strong>
-                        <span className={`badge ${p.status === 'ACTIVE' ? 'badge-support' : 'badge-neutral'}`}>{p.status}</span>
-                      </div>
-                      <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 4 }}>{p.description}</p>
-                    </div>
-                  ))}
+              {data.vakya_comparison && (
+                <div className="panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                    <h3>Vakya / Ahargana Mean-Longitude Comparison vs. Drik Siddhanta</h3>
+                    <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                      Kaliyuga Ahargana: {data.vakya_comparison.kaliyuga_ahargana_days.toLocaleString()} days
+                    </span>
+                  </div>
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr><th>Planet</th><th>Drik (Swiss Ephemeris)</th><th>Vakya Mean Reference</th><th>Delta</th><th>Observation</th></tr>
+                      </thead>
+                      <tbody>
+                        {data.vakya_comparison.planets.map((vp) => (
+                          <tr key={vp.planet}>
+                            <td><strong>{vp.planet}</strong></td>
+                            <td className="mono">{vp.drik_sign} {vp.drik_dms}</td>
+                            <td className="mono">{vp.vakya_mean_sign} {vp.vakya_mean_dms}</td>
+                            <td className="mono">{vp.delta_deg > 0 ? `+${vp.delta_deg}` : vp.delta_deg}°</td>
+                            <td style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>{vp.note}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: 8 }}>{data.vakya_comparison.honest_note}</p>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -1504,6 +1629,21 @@ export function App() {
       )}
 
       {activeTab === 'matchmaking' && <MatchmakingTab />}
+
+      <AccountModal
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        token={authToken}
+        user={authUser}
+        currentForm={form}
+        onAuthChange={handleAuthChange}
+        onLoadProfile={(loaded) => {
+          setForm(loaded);
+          handleAnalyze(loaded);
+        }}
+        onUnreadCountChange={setUnreadAlerts}
+        refreshTick={refreshTick}
+      />
     </div>
   );
 }

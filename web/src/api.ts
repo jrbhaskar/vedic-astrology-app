@@ -11,7 +11,7 @@ import type {
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
     ...options,
   });
   if (!res.ok) {
@@ -24,7 +24,12 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     }
     throw new Error(detail);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+function authHeaders(token: string): HeadersInit {
+  return { Authorization: `Bearer ${token}` };
 }
 
 export function searchPlaces(query: string): Promise<{ places: PlaceItem[] }> {
@@ -80,4 +85,156 @@ export function fetchPrashna(params: {
     method: 'POST',
     body: JSON.stringify(params),
   });
+}
+
+// --- C# platform-api Cloud Auth, Profiles, Remedy Tracker, Alerts & QuestPDF ---
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+  preferredAyanamsa?: string;
+  preferredChartStyle?: string;
+}
+
+export interface CloudProfile {
+  id: string;
+  fullName: string;
+  birthDate: string;
+  birthTime: string;
+  placeName: string;
+  latitude: number;
+  longitude: number;
+  ianaTimezone: string;
+  ayanamsa: string;
+  nodeType: string;
+}
+
+export interface CloudRemedyPlan {
+  id: string;
+  planet: string;
+  category: string;
+  tradition: string;
+  title: string;
+  instructions: string;
+  safetyNote?: string;
+  startDate: string;
+  targetDays: number;
+  completedDays: number;
+  lastCheckInDate?: string;
+  status: string;
+}
+
+export interface TransitAlertItem {
+  id: string;
+  profileName: string;
+  alertType: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export function registerAccount(email: string, password: string, displayName: string): Promise<{ token: string; user: AuthUser }> {
+  return requestJson('/api/v1/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, displayName }),
+  });
+}
+
+export function loginAccount(email: string, password: string): Promise<{ token: string; user: AuthUser }> {
+  return requestJson('/api/v1/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function fetchCloudProfiles(token: string): Promise<{ profiles: CloudProfile[] }> {
+  return requestJson('/api/v1/profiles', { headers: authHeaders(token) });
+}
+
+export function saveCloudProfile(token: string, input: BirthInput): Promise<CloudProfile> {
+  return requestJson('/api/v1/profiles', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      fullName: input.full_name,
+      birthDate: input.birth_date,
+      birthTime: input.birth_time,
+      placeName: input.place_name,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      ianaTimezone: input.iana_timezone,
+      ayanamsa: input.ayanamsa,
+      nodeType: input.node_type,
+    }),
+  });
+}
+
+export function deleteCloudProfile(token: string, id: string): Promise<void> {
+  return requestJson(`/api/v1/profiles/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}
+
+export function fetchRemedyPlans(token: string): Promise<{ plans: CloudRemedyPlan[] }> {
+  return requestJson('/api/v1/remedy-plans', { headers: authHeaders(token) });
+}
+
+export function createRemedyPlan(
+  token: string,
+  plan: { planet: string; category: string; tradition: string; title: string; instructions: string; safetyNote?: string; targetDays?: number },
+): Promise<CloudRemedyPlan> {
+  return requestJson('/api/v1/remedy-plans', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(plan),
+  });
+}
+
+export function checkInRemedyPlan(token: string, id: string): Promise<CloudRemedyPlan> {
+  return requestJson(`/api/v1/remedy-plans/${id}/checkin`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: '{}',
+  });
+}
+
+export function deleteRemedyPlan(token: string, id: string): Promise<void> {
+  return requestJson(`/api/v1/remedy-plans/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+}
+
+export function fetchTransitAlerts(token: string): Promise<{ alerts: TransitAlertItem[] }> {
+  return requestJson('/api/v1/alerts', { headers: authHeaders(token) });
+}
+
+export function markAlertRead(token: string, id: string): Promise<TransitAlertItem> {
+  return requestJson(`/api/v1/alerts/${id}/read`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: '{}',
+  });
+}
+
+export async function downloadQuestPdfReport(payload: BirthInput): Promise<void> {
+  const res = await fetch('/api/v1/reports/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`PDF export failed (${res.status})`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeName = (payload.full_name || 'jyotish').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  a.href = url;
+  a.download = `${safeName}-vedic-analysis.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

@@ -282,6 +282,20 @@ export interface AnalysisResponse {
     paragraphs: string[];
     disclaimer: string;
   };
+  vakya_comparison?: {
+    method: string;
+    kaliyuga_ahargana_days: number;
+    planets: {
+      planet: string;
+      drik_sign: string;
+      drik_dms: string;
+      vakya_mean_sign: string;
+      vakya_mean_dms: string;
+      delta_deg: number;
+      note: string;
+    }[];
+    honest_note: string;
+  };
   kp: {
     cusps: { cusp: number; longitude: number; sign: string; dms: string; sign_lord: string; star_lord: string; sub_lord: string; sub_sub_lord: string }[];
     planet_significators: Record<string, { bhava: number; star_lord: string; sub_lord: string; signifies_houses: number[] }>;

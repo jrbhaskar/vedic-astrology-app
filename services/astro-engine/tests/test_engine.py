@@ -185,9 +185,11 @@ def test_shadbala_extra_dashas_bnn_sbc_narrative_and_surya():
     assert d["extra_dashas"]["ashtottari"]["cycle_years"] == 108
     assert len(d["sudarshana"]["rings"]) == 12
 
-    # BNN, SBC & Grounded Narrative
+    # BNN, SBC, Vakya Comparison & Grounded Narrative
     assert len(d["bnn"]["chains"]) == 7
     assert len(d["sbc"]["sensitive_stars"]) == 7
+    assert d["vakya_comparison"]["kaliyuga_ahargana_days"] > 1_800_000
+    assert len(d["vakya_comparison"]["planets"]) == 6
     assert d["narrative"]["mode"] == "DETERMINISTIC_GROUNDED"
     assert len(d["narrative"]["paragraphs"]) >= 4
 

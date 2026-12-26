@@ -21,6 +21,7 @@ from .analyzers.prashna import PRASHNA_TOPICS, evaluate_kp_prashna
 from .analyzers.sbc import analyze_sbc
 from .analyzers.shadbala import compute_full_shadbala
 from .analyzers.tajika import compute_varshaphal
+from .analyzers.vakya import compute_vakya_comparison
 from .constants import AVAILABLE_SYSTEMS, LIFE_DOMAINS, SIGNS
 from .ephemeris import compute_full_ephemeris, compute_panchang, compute_sidereal_positions
 from .places import search_places
@@ -107,6 +108,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
     bnn = analyze_bnn(eph["natal"], eph["transit"])
     sbc = analyze_sbc(eph["natal"], eph["transit"])
     sudarshana = compute_sudarshana_chakra(eph["natal"])
+    vakya_comparison = compute_vakya_comparison(eph["natal"])
 
     birth_utc = datetime.fromisoformat(eph["input"]["birth_utc"])
     as_of_utc = datetime.fromisoformat(eph["input"]["as_of_utc"])
@@ -125,7 +127,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.0.0",
+            "engine_version": "2.1.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -148,6 +150,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "lal_kitab": lal_kitab,
         "bnn": bnn,
         "sbc": sbc,
+        "vakya_comparison": vakya_comparison,
         "diagnosis": diagnosis,
         "signs": SIGNS,
     }
