@@ -3,11 +3,13 @@ import {
   Activity,
   AlertTriangle,
   BookOpen,
+  Calculator,
   Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
+  FileText,
   HeartHandshake,
   Printer,
   Save,
@@ -35,10 +37,12 @@ import {
   type TrackedRemedyPlan,
 } from './firestoreService';
 import { AccountModal } from './components/AccountModal';
+import { CalculatorsTab } from './components/CalculatorsTab';
 import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
+import { NadiReportTab } from './components/NadiReportTab';
 import { PanchangTab } from './components/PanchangTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
@@ -49,7 +53,7 @@ const SamudrikaTab = lazy(() =>
   import('./components/SamudrikaTab').then((m) => ({ default: m.SamudrikaTab })),
 );
 
-type TabKey = 'overview' | 'panchang' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
+type TabKey = 'overview' | 'panchang' | 'calculators' | 'nadi_report' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
 
 const DEFAULT_FORM: BirthInput = {
   full_name: 'Aarav Sharma',
@@ -596,6 +600,8 @@ export function App() {
         {[
           { id: 'overview', label: 'Problems & Timeline', icon: Activity },
           { id: 'panchang', label: 'Panchang', icon: Sun },
+          { id: 'calculators', label: 'Calculators & Sky', icon: Calculator },
+          { id: 'nadi_report', label: 'Nadi Report', icon: FileText },
           { id: 'remedies', label: 'Remedies', icon: ShieldAlert },
           { id: 'charts', label: 'Charts & Yogas', icon: Compass },
           { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
@@ -620,7 +626,7 @@ export function App() {
       </nav>
 
       {/* Main Content Area */}
-      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && (
+      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && activeTab !== 'calculators' && activeTab !== 'nadi_report' && (
         <div className="panel empty-state" style={{ marginTop: 20 }}>
           <h2>Enter birth details to generate analysis</h2>
           <p style={{ marginTop: 6 }}>
@@ -1711,6 +1717,14 @@ export function App() {
           defaultLon={form.longitude}
           defaultTz={form.iana_timezone}
         />
+      )}
+
+      {activeTab === 'calculators' && (
+        <CalculatorsTab form={form} chart={data} />
+      )}
+
+      {activeTab === 'nadi_report' && (
+        <NadiReportTab form={form} hasChart={Boolean(data)} />
       )}
 
       {activeTab === 'samudrika' && (

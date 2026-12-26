@@ -2,14 +2,21 @@ import type {
   AnalysisResponse,
   AnnualFestivalsData,
   AyanamsaDiffResult,
+  BabyNamesResult,
   BirthInput,
   BtrEventInput,
   BtrResult,
+  DailyRashifalResult,
+  DualZodiacResult,
+  EclipsesResult,
   ForecastsData,
   FullPanchangData,
+  LiveSkyResult,
   MatchmakingResult,
   MonthlyPanchangData,
   MuhurtaResult,
+  NadiReportData,
+  NumerologyResult,
   PlaceItem,
   PrashnaResult,
   SystemsMeta,
@@ -173,6 +180,51 @@ export function fetchAnnualFestivals(params: {
     method: 'POST',
     body: JSON.stringify(params),
   });
+}
+
+export function fetchNadiReport(payload: BirthInput): Promise<NadiReportData> {
+  return requestJson('/api/v1/nadi-report', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchNumerology(params: {
+  full_name: string;
+  birth_date: string;
+  lucky_input?: string;
+  partner_name?: string;
+  partner_dob?: string;
+  as_of_date?: string;
+}): Promise<NumerologyResult> {
+  return requestJson('/api/v1/calculators/numerology', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export function fetchDualZodiac(payload: BirthInput): Promise<DualZodiacResult> {
+  return requestJson('/api/v1/calculators/dual-zodiac', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchBabyNames(q = ''): Promise<BabyNamesResult> {
+  return requestJson(`/api/v1/calculators/baby-names?q=${encodeURIComponent(q)}`);
+}
+
+export function fetchLiveSky(lat = 28.6139, lon = 77.209, tz = 'Asia/Kolkata'): Promise<LiveSkyResult> {
+  return requestJson(`/api/v1/sky/now?lat=${lat}&lon=${lon}&tz=${encodeURIComponent(tz)}`);
+}
+
+export function fetchEclipses(year: number, tz = 'Asia/Kolkata'): Promise<EclipsesResult> {
+  return requestJson(`/api/v1/sky/eclipses?year=${year}&tz=${encodeURIComponent(tz)}`);
+}
+
+export function fetchDailyRashifal(date?: string, tz = 'Asia/Kolkata'): Promise<DailyRashifalResult> {
+  const qs = date ? `date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}` : `tz=${encodeURIComponent(tz)}`;
+  return requestJson(`/api/v1/rashifal/daily?${qs}`);
 }
 
 // --- C# platform-api Cloud Auth, Profiles, Remedy Tracker, Alerts & QuestPDF ---

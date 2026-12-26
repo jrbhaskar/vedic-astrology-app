@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .analyzers.calculators import compute_dual_zodiac_and_returns, compute_numerology_profile, get_baby_name_syllables
 from .analyzers.calibration import EVENT_CATEGORIES, compare_ayanamsas, run_btr_rectification
 from .analyzers.concern_answer import build_concern_answer
 from .analyzers.dashas_extra import compute_ashtottari_dasha, compute_sudarshana_chakra, compute_yogini_dasha
@@ -18,6 +19,7 @@ from .analyzers.forecasts import build_all_forecasts
 from .analyzers.matchmaking import compute_ashta_koota
 from .analyzers.muhurta import scan_muhurta_dates
 from .analyzers.nadi import analyze_bnn
+from .analyzers.nadi_report import build_nadi_report
 from .analyzers.narrative import build_grounded_narrative
 from .analyzers.paddhatis import analyze_jaimini, analyze_kp, analyze_lal_kitab
 from .analyzers.panchang_calendar import compute_annual_festivals, compute_monthly_panchang
@@ -26,6 +28,7 @@ from .analyzers.parashari import analyze_parashari
 from .analyzers.prashna import PRASHNA_TOPICS, evaluate_kp_prashna
 from .analyzers.sbc import analyze_sbc
 from .analyzers.shadbala import compute_full_shadbala
+from .analyzers.sky_events import compute_daily_rashifal, compute_eclipses, compute_live_sky
 from .analyzers.tajika import compute_varshaphal
 from .analyzers.vakya import compute_vakya_comparison
 from .constants import AVAILABLE_SYSTEMS, LIFE_DOMAINS, SIGNS
@@ -134,6 +137,15 @@ class FestivalsRequest(BaseModel):
     tradition: str = Field(default="ALL")
 
 
+class NumerologyRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=120)
+    birth_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    lucky_input: str = Field(default="", max_length=40)
+    partner_name: str = Field(default="", max_length=120)
+    partner_dob: str = Field(default="", max_length=10)
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -185,7 +197,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.8.0",
+            "engine_version": "2.9.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -290,9 +302,98 @@ def get_annual_festivals(req: FestivalsRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"Annual festivals calculation failed: {exc}") from exc
 
 
+@app.post("/api/v1/nadi-report")
+def get_nadi_report(req: BirthData) -> dict:
+    try:
+        eph = compute_full_ephemeris(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            ayanamsa=req.ayanamsa,
+            node_type=req.node_type,
+            house_system=req.house_system,
+            as_of_date=req.as_of_date,
+        )
+        parashari = analyze_parashari(eph["natal"])
+        shadbala = compute_full_shadbala(eph["natal"], eph["natal_panchang"])
+        return build_nadi_report(eph, shadbala, parashari)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Nadi report failed: {exc}") from exc
+
+
+@app.post("/api/v1/calculators/numerology")
+def get_numerology(req: NumerologyRequest) -> dict:
+    try:
+        return compute_numerology_profile(
+            full_name=req.full_name,
+            birth_date=req.birth_date,
+            lucky_input=req.lucky_input,
+            partner_name=req.partner_name,
+            partner_dob=req.partner_dob,
+            as_of_date=req.as_of_date,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Numerology calculation failed: {exc}") from exc
+
+
+@app.post("/api/v1/calculators/dual-zodiac")
+def get_dual_zodiac(req: BirthData) -> dict:
+    try:
+        return compute_dual_zodiac_and_returns(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Dual-zodiac calculation failed: {exc}") from exc
+
+
+@app.get("/api/v1/calculators/baby-names")
+def get_baby_names(q: str = Query(default="")) -> dict:
+    return get_baby_name_syllables(q)
+
+
+@app.get("/api/v1/sky/now")
+def get_sky_now(
+    lat: float = Query(default=28.6139, ge=-90.0, le=90.0),
+    lon: float = Query(default=77.2090, ge=-180.0, le=180.0),
+    tz: str = Query(default="Asia/Kolkata"),
+) -> dict:
+    try:
+        return compute_live_sky(lat=lat, lon=lon, iana_tz=tz)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Live sky calculation failed: {exc}") from exc
+
+
+@app.get("/api/v1/sky/eclipses")
+def get_eclipses(
+    year: int = Query(default=2027, ge=1900, le=2100),
+    tz: str = Query(default="Asia/Kolkata"),
+) -> dict:
+    try:
+        return compute_eclipses(year=year, iana_tz=tz)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Eclipse calculation failed: {exc}") from exc
+
+
+@app.get("/api/v1/rashifal/daily")
+def get_daily_rashifal(
+    date: str | None = Query(default=None),
+    tz: str = Query(default="Asia/Kolkata"),
+) -> dict:
+    try:
+        return compute_daily_rashifal(target_date_str=date, iana_tz=tz)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Daily rashifal calculation failed: {exc}") from exc
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.8.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.9.0"}
 
 
 @app.get("/api/v1/meta/systems")

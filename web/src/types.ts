@@ -951,6 +951,225 @@ export interface AnnualFestivalsData {
   note: string;
 }
 
+export interface NadiReportData {
+  title: string;
+  method: string;
+  foundation: {
+    lagna: string;
+    moon_sign: string;
+    sun_sign: string;
+    dominant_element: string;
+    dominant_element_note: string;
+    element_groups: Record<string, string[]>;
+    planets: {
+      planet: string;
+      sign: string;
+      element: string;
+      dms: string;
+      house: number;
+      nakshatra: string;
+      pada: number;
+      dignity: string;
+      is_retrograde: boolean;
+      is_combust: boolean;
+    }[];
+  };
+  strengths: {
+    strong: { planet: string; rupas: number; ratio: number; sign: string; note: string }[];
+    needs_support: { planet: string; rupas: number; ratio: number; sign: string; note: string }[];
+  };
+  current_phase: { transit_planet: string; transit_sign: string; activates: string[]; theme: string }[];
+  destiny_vs_free_will: {
+    prarabdha_pct: number;
+    kriyamana_pct: number;
+    fixed_patterns: string[];
+    free_will_levers: string[];
+  };
+  life_areas: {
+    key: string;
+    label: string;
+    karaka: string;
+    karaka_sign: string;
+    karaka_dignity: string;
+    score: number;
+    status: 'SUPPORTIVE' | 'MIXED' | 'WATCHFUL';
+    summary: string;
+    supporting_links: string[];
+    watchout_links: string[];
+    active_transits: string[];
+    trine_planets: string[];
+  }[];
+  nodal_axis: {
+    rahu: { sign: string; house: number; dms: string; nakshatra: string; dispositor: string; trines: string[] };
+    ketu: { sign: string; house: number; dms: string; nakshatra: string; dispositor: string; trines: string[] };
+    growth_direction: string;
+    release_lesson: string;
+    note: string;
+  };
+  dosha_snapshot: {
+    manglik: boolean;
+    manglik_note: string;
+    kaal_sarp: boolean;
+    kaal_sarp_note: string;
+    sade_sati: boolean;
+    sade_sati_note: string;
+  };
+  remedies: { planet: string; title: string; guidance: string; category: string }[];
+  disclaimer: string;
+}
+
+export interface NumerologyCompat {
+  score: number;
+  verdict: string;
+  note: string;
+}
+
+export interface NumerologyResult {
+  full_name: string;
+  birth_date: string;
+  as_of_date: string;
+  mulank: { number: number; planet: string; meaning: string };
+  bhagyank: { number: number; display: string; compound: number; planet: string; meaning: string };
+  personal_cycle: {
+    personal_year: { number: number; planet: string; meaning: string };
+    personal_month: { number: number; planet: string };
+    personal_day: { number: number; planet: string };
+  };
+  name_numerology: {
+    chaldean_compound: number;
+    chaldean_root: number;
+    chaldean_planet: string;
+    pythagorean_expression: number;
+    soul_urge: number;
+    personality: number;
+    harmony_with_mulank: NumerologyCompat | null;
+    harmony_with_bhagyank: NumerologyCompat | null;
+  };
+  lo_shu_grid: {
+    counts: Record<string, number>;
+    layout: { number: number; count: number; planet: string }[][];
+    present: number[];
+    missing: number[];
+    repeating: { number: number; count: number; planet: string }[];
+    planes: { name: string; numbers: number[]; completed: boolean; meaning: string }[];
+  };
+  karmic_debts: string[];
+  lucky_number_check: {
+    input: string;
+    compound: number;
+    root: number;
+    planet: string;
+    vs_mulank: NumerologyCompat;
+    vs_bhagyank: NumerologyCompat;
+    verdict: string;
+  } | null;
+  compatibility: {
+    partner_name: string;
+    partner_dob: string;
+    partner_mulank: number;
+    partner_bhagyank: number;
+    overall_score: number;
+    mulank_match: NumerologyCompat;
+    bhagyank_match: NumerologyCompat;
+    name_match: NumerologyCompat | null;
+  } | null;
+  friendly_numbers: number[];
+  note: string;
+}
+
+export interface BabyNamesResult {
+  total_nakshatras: number;
+  items: {
+    index: number;
+    nakshatra: string;
+    lord: string;
+    deity: string;
+    padas: { pada: number; syllable: string }[];
+  }[];
+}
+
+export interface DualZodiacResult {
+  ayanamsa_deg: number;
+  shifted_count: number;
+  comparison: {
+    planet: string;
+    vedic_sign: string;
+    vedic_deg: number;
+    western_sign: string;
+    western_deg: number;
+    shifted: boolean;
+  }[];
+  birth_moon_phase: { name: string; illumination_pct: number; elongation_deg: number };
+  part_of_fortune: { sign: string; deg: number; is_day_chart: boolean };
+  annual_profection: { age: number; profected_house: number; sign: string; time_lord: string };
+  returns: {
+    saturn: { cycle: number; approx_age: number; date: string; is_future: boolean }[];
+    jupiter: { cycle: number; approx_age: number; date: string; is_future: boolean }[];
+    nodal: { cycle: number; approx_age: number; date: string; is_future: boolean }[];
+  };
+  note: string;
+}
+
+export interface LiveSkyResult {
+  as_of_utc: string;
+  as_of_local: string;
+  timezone: string;
+  ayanamsa_deg: number;
+  mercury_retrograde: boolean;
+  moon_phase: { name: string; illumination_pct: number; elongation_deg: number };
+  planets: {
+    planet: string;
+    vedic_sign: string;
+    vedic_dms: string;
+    western_sign: string;
+    nakshatra: string;
+    pada: number;
+    speed_deg_day: number;
+    is_retrograde: boolean;
+  }[];
+  upcoming_ingresses: { date: string; time: string; planet: string; from_sign: string; to_sign: string }[];
+}
+
+export interface EclipsesResult {
+  year: number;
+  timezone: string;
+  count: number;
+  eclipses: {
+    kind: 'SOLAR' | 'LUNAR';
+    sanskrit: string;
+    type: string;
+    date: string;
+    local_peak: string;
+    sign: string;
+    nakshatra: string;
+  }[];
+  note: string;
+}
+
+export interface DailyRashifalResult {
+  date: string;
+  moon_sign_today: string;
+  jupiter_sign_today: string;
+  saturn_sign_today: string;
+  rashis: {
+    sign_index: number;
+    sign: string;
+    sanskrit: string;
+    score: number;
+    verdict: string;
+    moon_house: number;
+    is_chandrashtama: boolean;
+    theme: string;
+    focus: string;
+    caution: string;
+    favorable_transits: string[];
+    watchful_transits: string[];
+    lucky_color: string;
+    lucky_number: number;
+  }[];
+  note: string;
+}
+
 
 
 

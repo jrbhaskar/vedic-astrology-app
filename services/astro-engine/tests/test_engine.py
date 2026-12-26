@@ -330,7 +330,7 @@ def test_concern_answer_routing_and_safety():
     })
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["meta"]["engine_version"] == "2.8.0"
+    assert d1["meta"]["engine_version"] == "2.9.0"
     ca = d1["concern_answer"]
     assert ca is not None
     assert ca["matched_explicitly"] is True
@@ -572,7 +572,7 @@ def test_rajouri_monthly_panchang_and_festivals():
     assert fest_ss.status_code == 200
     assert fest_ss.json()["counts"]["ekadashi"] == 24
     assert fest_ss.json()["counts"]["sankranti"] == 12
-    assert client.get("/health").json()["version"] == "2.8.0"
+    assert client.get("/health").json()["version"] == "2.9.0"
 
 
 def test_hybrid_worldwide_place_search():
@@ -606,6 +606,88 @@ def test_hybrid_worldwide_place_search():
     with patch("app.places._fetch_open_meteo_places", return_value=()):
         offline = search_places("Rajouri", limit=5, use_remote=True)
         assert offline[0]["name"] == "Rajouri"
+
+
+def test_nadi_report_calculators_sky_and_rashifal():
+    birth = {
+        "full_name": "Arjun Sharma",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Rajouri, Jammu & Kashmir, India",
+        "latitude": 33.3778,
+        "longitude": 74.3152,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+        "as_of_date": "2026-12-26",
+    }
+
+    # 1. Full 11-Area BNN Nadi Report
+    nr = client.post("/api/v1/nadi-report", json=birth)
+    assert nr.status_code == 200
+    nd = nr.json()
+    assert len(nd["life_areas"]) == 11
+    assert nd["destiny_vs_free_will"]["prarabdha_pct"] + nd["destiny_vs_free_will"]["kriyamana_pct"] == 100
+    assert len(nd["foundation"]["planets"]) == 9
+    assert all(r["category"] == "NON_GEMSTONE_UPAYA" for r in nd["remedies"])
+    assert "rahu" in nd["nodal_axis"] and "ketu" in nd["nodal_axis"]
+    assert "sade_sati" in nd["dosha_snapshot"]
+
+    # 2. Numerology + Lo Shu Grid + Lucky Number + Compatibility
+    num = client.post("/api/v1/calculators/numerology", json={
+        "full_name": "Arjun Sharma",
+        "birth_date": "1992-08-14",
+        "lucky_input": "JK11AB1234",
+        "partner_name": "Priya Verma",
+        "partner_dob": "1994-05-20",
+        "as_of_date": "2026-12-26",
+    })
+    assert num.status_code == 200
+    nm = num.json()
+    assert nm["mulank"]["number"] == 5  # 1+4 = 5
+    assert 1 <= nm["bhagyank"]["number"] <= 9
+    assert len(nm["lo_shu_grid"]["layout"]) == 3
+    assert len(nm["lo_shu_grid"]["planes"]) == 8
+    assert nm["lucky_number_check"] is not None
+    assert nm["compatibility"] is not None and 0 <= nm["compatibility"]["overall_score"] <= 100
+
+    # 3. Baby Name Nakshatra Aksharas (27 x 4 = 108)
+    bn = client.get("/api/v1/calculators/baby-names")
+    assert bn.status_code == 200
+    assert bn.json()["total_nakshatras"] == 27
+    assert sum(len(x["padas"]) for x in bn.json()["items"]) == 108
+
+    # 4. Dual-Zodiac Vedic vs Western + Returns
+    dz = client.post("/api/v1/calculators/dual-zodiac", json=birth)
+    assert dz.status_code == 200
+    dzd = dz.json()
+    assert len(dzd["comparison"]) == 10  # Lagna + 9 Grahas
+    assert len(dzd["returns"]["saturn"]) >= 1
+    assert len(dzd["returns"]["jupiter"]) >= 1
+    assert 1 <= dzd["annual_profection"]["profected_house"] <= 12
+
+    # 5. Live Sky Right Now
+    sky = client.get("/api/v1/sky/now?lat=33.3778&lon=74.3152&tz=Asia/Kolkata")
+    assert sky.status_code == 200
+    sk = sky.json()
+    assert len(sk["planets"]) == 9
+    assert isinstance(sk["mercury_retrograde"], bool)
+    assert 0.0 <= sk["moon_phase"]["illumination_pct"] <= 100.0
+    assert len(sk["upcoming_ingresses"]) >= 4
+
+    # 6. Eclipses 2027
+    ec = client.get("/api/v1/sky/eclipses?year=2027&tz=Asia/Kolkata")
+    assert ec.status_code == 200
+    ecd = ec.json()
+    assert ecd["count"] >= 4
+    assert any(e["kind"] == "SOLAR" for e in ecd["eclipses"])
+    assert any(e["kind"] == "LUNAR" for e in ecd["eclipses"])
+
+    # 7. Daily 12-Rashi Rashifal
+    rf = client.get("/api/v1/rashifal/daily?date=2026-12-26&tz=Asia/Kolkata")
+    assert rf.status_code == 200
+    rfd = rf.json()
+    assert len(rfd["rashis"]) == 12
+    assert all(28 <= x["score"] <= 92 for x in rfd["rashis"])
 
 
 
