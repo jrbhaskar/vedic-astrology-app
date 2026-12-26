@@ -36,11 +36,23 @@ import type {
 } from '../types';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
 
+export interface PanchangNavTarget {
+  nonce: number;
+  viewMode?: 'DAILY' | 'MONTHLY' | 'FESTIVALS';
+  tradition?: string;
+  festFilter?: 'ALL' | 'MAJOR' | 'EKADASHI' | 'PRADOSHAM' | 'CHATURTHI' | 'PURNIMA_AMAVASYA' | 'SANKRANTI';
+  tableTab?: 'GOWRI' | 'CHOGHADIYA' | 'HORA' | 'LAGNA' | 'BALAM';
+  method?: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  lang?: PanchangLang;
+  city?: { placeName: string; lat: number; lon: number; tz: string };
+}
+
 interface PanchangTabProps {
   defaultPlace?: string;
   defaultLat?: number;
   defaultLon?: number;
   defaultTz?: string;
+  navTarget?: PanchangNavTarget | null;
 }
 
 type ViewMode = 'DAILY' | 'MONTHLY' | 'FESTIVALS';
@@ -119,8 +131,15 @@ export function PanchangTab({
   defaultLat = 33.3778,
   defaultLon = 74.3152,
   defaultTz = 'Asia/Kolkata',
+  navTarget,
 }: PanchangTabProps) {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: defaultTz }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  })();
   const initYear = Number(todayIso.slice(0, 4));
   const initMonth = Number(todayIso.slice(5, 7));
 
@@ -256,9 +275,31 @@ export function PanchangTab({
   };
 
   useEffect(() => {
-    loadDaily(dateStr, method, lat, lon, tz);
+    if (!navTarget) {
+      loadDaily(dateStr, method, lat, lon, tz);
+      return;
+    }
+    const nextView = navTarget.viewMode ?? viewMode;
+    const nextTrad = navTarget.tradition ?? tradition;
+    const nextMethod = navTarget.method ?? method;
+    const nextLat = navTarget.city?.lat ?? lat;
+    const nextLon = navTarget.city?.lon ?? lon;
+    const nextTz = navTarget.city?.tz ?? tz;
+    if (navTarget.viewMode) setViewMode(navTarget.viewMode);
+    if (navTarget.tradition) setTradition(navTarget.tradition);
+    if (navTarget.festFilter) setFestFilter(navTarget.festFilter);
+    if (navTarget.tableTab) setTableTab(navTarget.tableTab);
+    if (navTarget.method) setMethod(navTarget.method);
+    if (navTarget.lang) setLang(navTarget.lang);
+    if (navTarget.city) {
+      setPlaceName(navTarget.city.placeName);
+      setLat(navTarget.city.lat);
+      setLon(navTarget.city.lon);
+      setTz(navTarget.city.tz);
+    }
+    refreshActiveView(nextView, nextMethod, nextLat, nextLon, nextTz, nextTrad);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [navTarget?.nonce]);
 
   const handlePlaceSelect = (p: PlaceItem) => {
     const parts = [

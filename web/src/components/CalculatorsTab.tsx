@@ -22,12 +22,18 @@ import type {
 interface CalculatorsTabProps {
   form: BirthInput;
   chart: AnalysisResponse | null;
+  initialSub?: CalcSubTab;
+  navNonce?: number;
 }
 
 type CalcSubTab = 'RASHIFAL' | 'SKY' | 'NUMEROLOGY' | 'BABY_GHATI' | 'DUAL';
 
-export function CalculatorsTab({ form, chart }: CalculatorsTabProps) {
-  const [sub, setSub] = useState<CalcSubTab>('RASHIFAL');
+export function CalculatorsTab({ form, chart, initialSub, navNonce }: CalculatorsTabProps) {
+  const [sub, setSub] = useState<CalcSubTab>(initialSub ?? 'RASHIFAL');
+
+  useEffect(() => {
+    if (initialSub) setSub(initialSub);
+  }, [initialSub, navNonce]);
 
   // Rashifal
   const [rashifal, setRashifal] = useState<DailyRashifalResult | null>(null);

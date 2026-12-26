@@ -12,13 +12,14 @@ interface ToolsTabProps {
   chartStyle: 'NORTH' | 'SOUTH' | 'EAST';
   signs: { index: number; name: string; sanskrit: string; abbr: string; lord: string }[];
   initialSub?: ToolsSubTab;
+  navNonce?: number;
 }
 
-export function ToolsTab({ form, chartStyle, signs, initialSub }: ToolsTabProps) {
+export function ToolsTab({ form, chartStyle, signs, initialSub, navNonce }: ToolsTabProps) {
   const [sub, setSub] = useState<ToolsSubTab>(initialSub ?? 'VARSHAPHAL');
   useEffect(() => {
     if (initialSub) setSub(initialSub);
-  }, [initialSub]);
+  }, [initialSub, navNonce]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

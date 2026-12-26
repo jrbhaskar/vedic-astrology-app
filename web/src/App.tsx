@@ -1,19 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
-  BookOpen,
-  Calculator,
-  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Compass,
-  FileText,
-  HeartHandshake,
+  Clock,
   Printer,
   Save,
-  ScanFace,
   ShieldAlert,
   Sparkles,
   Sun,
@@ -37,13 +30,15 @@ import {
   type TrackedRemedyPlan,
 } from './firestoreService';
 import { AccountModal } from './components/AccountModal';
+import { AlmanacHome } from './components/AlmanacHome';
 import { CalculatorsTab } from './components/CalculatorsTab';
 import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
+import { DrikNavBar, type AppTabKey, type NavRoute } from './components/DrikNavBar';
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { NadiReportTab } from './components/NadiReportTab';
-import { PanchangTab } from './components/PanchangTab';
+import { PanchangTab, type PanchangNavTarget } from './components/PanchangTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
@@ -53,7 +48,7 @@ const SamudrikaTab = lazy(() =>
   import('./components/SamudrikaTab').then((m) => ({ default: m.SamudrikaTab })),
 );
 
-type TabKey = 'overview' | 'panchang' | 'calculators' | 'nadi_report' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
+type TabKey = AppTabKey;
 
 const DEFAULT_FORM: BirthInput = {
   full_name: 'Aarav Sharma',
@@ -110,10 +105,43 @@ function statusBadgeClass(status: string): string {
   return 'badge-support';
 }
 
+function inferMenuId(route: NavRoute): string {
+  if (route.tab === 'home') return 'home';
+  if (route.tab === 'panchang') {
+    if (route.panchangView === 'FESTIVALS') return 'festivals';
+    if (route.panchangView === 'MONTHLY') return 'calendars';
+    if (route.panchangTable && route.panchangTable !== 'BALAM') return 'muhurat';
+    return 'panchang';
+  }
+  if (route.tab === 'calculators') {
+    if (route.calcSub === 'SKY' || route.calcSub === 'RASHIFAL' || route.calcSub === 'DUAL') {
+      return 'planets';
+    }
+    return 'calculators';
+  }
+  if (route.tab === 'tools') {
+    if (route.toolsSub === 'MUHURTA' || route.toolsSub === 'VARSHAPHAL') return 'muhurat';
+    if (route.toolsSub === 'AYANAMSA') return 'calculators';
+    return 'jyotish';
+  }
+  return 'jyotish';
+}
+
 export function App() {
   const [form, setForm] = useState<BirthInput>(DEFAULT_FORM);
   const [showCustomCoords, setShowCustomCoords] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [activeMenuId, setActiveMenuId] = useState<string>('home');
+  const [homeCity, setHomeCity] = useState({
+    placeName: 'Rajouri, Jammu & Kashmir, India',
+    lat: 33.3778,
+    lon: 74.3152,
+    tz: 'Asia/Kolkata',
+  });
+  const [navNonce, setNavNonce] = useState(0);
+  const [panchangNavTarget, setPanchangNavTarget] = useState<PanchangNavTarget | null>(null);
+  const [calcSub, setCalcSub] = useState<'RASHIFAL' | 'SKY' | 'NUMEROLOGY' | 'BABY_GHATI' | 'DUAL'>('RASHIFAL');
+  const [clockNow, setClockNow] = useState(() => new Date());
   const [chartStyle, setChartStyle] = useState<'NORTH' | 'SOUTH' | 'EAST'>('NORTH');
   const [compareVarga, setCompareVarga] = useState<string>('D9');
   const [remedyFilter, setRemedyFilter] = useState<string>('ALL');
@@ -122,6 +150,38 @@ export function App() {
   const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
   const [selectedMdIndex, setSelectedMdIndex] = useState<number | null>(null);
   const [selectedAdIndex, setSelectedAdIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const handleNavRoute = (route: NavRoute, menuId?: string) => {
+    const nextNonce = navNonce + 1;
+    setNavNonce(nextNonce);
+    setActiveTab(route.tab);
+    setActiveMenuId(menuId ?? inferMenuId(route));
+    if (route.tab === 'panchang') {
+      if (route.panchangCity) {
+        setHomeCity(route.panchangCity);
+      }
+      setPanchangNavTarget({
+        nonce: nextNonce,
+        viewMode: route.panchangView,
+        tradition: route.panchangTradition,
+        festFilter: route.panchangFestFilter,
+        tableTab: route.panchangTable,
+        method: route.panchangMethod,
+        lang: route.panchangLang,
+        city: route.panchangCity,
+      });
+    } else if (route.tab === 'calculators' && route.calcSub) {
+      setCalcSub(route.calcSub);
+    } else if (route.tab === 'tools' && route.toolsSub) {
+      setToolsSubTab(route.toolsSub);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -265,53 +325,109 @@ export function App() {
     ? (activeMdNode.antardashas?.[selectedAdIndex] ?? null)
     : null;
 
-  return (
-    <div className="app-shell">
-      {/* Header */}
-      <header className="site-header">
-        <div className="brand-group">
-          <div className="brand-mark" aria-hidden="true">
-            <Sun size={22} />
-          </div>
-          <div>
-            <h1>Jyotish Studio</h1>
-            <div className="brand-subtitle">Multi-Paddhati Vedic Astrology &amp; Upaya Analysis</div>
-          </div>
-        </div>
+  const showBirthIntake = ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'tools'].includes(activeTab);
+  const headerTime = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-IN', { timeZone: homeCity.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(clockNow);
+    } catch {
+      return clockNow.toLocaleTimeString();
+    }
+  })();
+  const headerDate = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-IN', { timeZone: homeCity.tz, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).format(clockNow);
+    } catch {
+      return clockNow.toDateString();
+    }
+  })();
 
-        <div className="header-actions no-print">
-          {data && (
-            <div className="panchang-chip" title="Current local Panchang at birthplace timezone">
-              <Calendar size={14} color="#a65e1e" />
-              <span>
-                <strong>{data.current_panchang.vara_sanskrit}</strong> · {data.current_panchang.tithi} · {data.current_panchang.nakshatra}
-              </span>
+  return (
+    <>
+      {/* Drik-Panchang-Inspired Masthead */}
+      <header className="dp-masthead">
+        <div className="dp-masthead-inner">
+          <button
+            type="button"
+            className="dp-brand"
+            onClick={() => handleNavRoute({ tab: 'home' })}
+            aria-label="Go to Almanac Home"
+          >
+            <div className="dp-emblem" aria-hidden="true">
+              <Sun size={26} />
             </div>
-          )}
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setAccountOpen(true)}
-            title="Saved Charts, Remedy Tracker & Match History"
-          >
-            <User size={15} />
-            {fbUser ? (fbUser.displayName || 'My Charts') : 'Sign in with Google'}
+            <div>
+              <div className="dp-brand-title">Jyotish Studio</div>
+              <div className="dp-brand-sub">Online Vedic Panchang, Hindu Calendar &amp; Multi-Paddhati Jyotish</div>
+            </div>
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleExportPdf}
-            disabled={!data}
-            title="Print or Save as PDF"
-          >
-            <Printer size={15} />
-            Print / PDF
-          </button>
+
+          <div className="header-actions no-print">
+            <div className="dp-clock-box" title="Local live clock for selected Almanac city">
+              <Clock size={16} color="#8c1d18" />
+              <div>
+                <div className="dp-clock-time">{headerTime}</div>
+                <div className="dp-clock-meta">{headerDate} · {homeCity.placeName.split(',')[0]}</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'EN' })}
+              title="English Panchang"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'HI' })}
+              title="Hindi Panchang"
+            >
+              हिं
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'TE' })}
+              title="Telugu Panchangam"
+            >
+              తె
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setAccountOpen(true)}
+              title="Saved Charts, Remedy Tracker & Match History"
+            >
+              <User size={14} />
+              {fbUser ? (fbUser.displayName || 'My Charts') : 'Sign in'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleExportPdf}
+              disabled={!data && activeTab !== 'nadi_report'}
+              title="Print or Save as PDF"
+            >
+              <Printer size={14} />
+              PDF
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Birth Details Intake Panel */}
-      <section className="panel intake-panel no-print" aria-label="Birth details input">
+      {/* Classic Deep-Maroon Dropdown Menu Bar */}
+      <DrikNavBar activeTab={activeTab} activeMenuId={activeMenuId} onNavigate={handleNavRoute} />
+
+      <div className="app-shell">
+        {/* Birth Details Intake Panel (shown on Jyotish chart/analysis tabs) */}
+        <section
+          className="panel intake-panel no-print"
+          aria-label="Birth details input"
+          style={showBirthIntake ? undefined : { display: 'none' }}
+        >
         <div className="intake-header">
           <div>
             <h3>Birth Chart &amp; Current Concern Input</h3>
@@ -546,7 +662,7 @@ export function App() {
       </section>
 
       {/* Active Timing Summary Ribbon */}
-      {data && (
+      {data && showBirthIntake && (
         <section className="timing-ribbon" aria-label="Chart summary metrics">
           <div className="stat-tile">
             <div className="stat-label">Lagna / Moon / Sun</div>
@@ -595,38 +711,20 @@ export function App() {
         </section>
       )}
 
-      {/* Navigation Tabs */}
-      <nav className="tabs-bar no-print" aria-label="Workspace sections">
-        {[
-          { id: 'overview', label: 'Problems & Timeline', icon: Activity },
-          { id: 'panchang', label: 'Panchang', icon: Sun },
-          { id: 'calculators', label: 'Calculators & Sky', icon: Calculator },
-          { id: 'nadi_report', label: 'Nadi Report', icon: FileText },
-          { id: 'remedies', label: 'Remedies', icon: ShieldAlert },
-          { id: 'charts', label: 'Charts & Yogas', icon: Compass },
-          { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
-          { id: 'paddhatis', label: 'KP · Jaimini · Nadi', icon: BookOpen },
-          { id: 'tools', label: 'Tools · BTR', icon: Sparkles },
-          { id: 'samudrika', label: 'Hand & Face', icon: ScanFace },
-          { id: 'matchmaking', label: 'Matchmaking', icon: HeartHandshake },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id as TabKey)}
-            >
-              <Icon size={15} />
-              {tab.label}
-            </button>
-          );
-        })}
-      </nav>
-
       {/* Main Content Area */}
-      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && activeTab !== 'calculators' && activeTab !== 'nadi_report' && (
+      {activeTab === 'home' && (
+        <AlmanacHome
+          placeName={homeCity.placeName}
+          lat={homeCity.lat}
+          lon={homeCity.lon}
+          tz={homeCity.tz}
+          onSelectCity={(c) => setHomeCity(c)}
+          onNavigate={handleNavRoute}
+          onOpenBirthForm={() => handleNavRoute({ tab: 'overview' })}
+        />
+      )}
+
+      {!data && activeTab !== 'home' && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && activeTab !== 'calculators' && activeTab !== 'nadi_report' && (
         <div className="panel empty-state" style={{ marginTop: 20 }}>
           <h2>Enter birth details to generate analysis</h2>
           <p style={{ marginTop: 6 }}>
@@ -1707,20 +1805,22 @@ export function App() {
           chartStyle={chartStyle}
           signs={data?.signs ?? []}
           initialSub={toolsSubTab}
+          navNonce={navNonce}
         />
       )}
 
       {activeTab === 'panchang' && (
         <PanchangTab
-          defaultPlace={form.place_name}
-          defaultLat={form.latitude}
-          defaultLon={form.longitude}
-          defaultTz={form.iana_timezone}
+          defaultPlace={homeCity.placeName}
+          defaultLat={homeCity.lat}
+          defaultLon={homeCity.lon}
+          defaultTz={homeCity.tz}
+          navTarget={panchangNavTarget}
         />
       )}
 
       {activeTab === 'calculators' && (
-        <CalculatorsTab form={form} chart={data} />
+        <CalculatorsTab form={form} chart={data} initialSub={calcSub} navNonce={navNonce} />
       )}
 
       {activeTab === 'nadi_report' && (
@@ -1754,7 +1854,65 @@ export function App() {
           handleAnalyze(loaded);
         }}
       />
-    </div>
+      </div>
+
+      {/* Classic 5-Column Almanac Footer */}
+      <footer className="dp-footer no-print">
+        <div className="dp-footer-inner">
+          <div className="dp-footer-cols">
+            <div className="dp-footer-col">
+              <h4>Panchang</h4>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY' })}>Dainik Panchang</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY' })}>Month Panchang</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangMethod: 'SURYA_SIDDHANTA' })}>Surya Siddhanta</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangMethod: 'DRIK_GANITA' })}>Drik Ganita</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'TE' })}>Telugu Panchangam</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangLang: 'HI' })}>Hindi Panchang</button>
+            </div>
+            <div className="dp-footer-col">
+              <h4>Calendars</h4>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'NORTH_INDIA' })}>North Indian Calendar</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'JAMMU_KASHMIR' })}>J&amp;K / Rajouri Calendar</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'TELUGU_KANNADA' })}>Telugu &amp; Kannada</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'TAMIL' })}>Tamil Solar Calendar</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'MALAYALAM' })}>Malayalam Solar Calendar</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'BENGALI_ODIA_ASSAMESE' })}>Bengali / Odia / Assamese</button>
+            </div>
+            <div className="dp-footer-col">
+              <h4>Muhurat &amp; Vrat</h4>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangTable: 'CHOGHADIYA' })}>Choghadiya</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangTable: 'GOWRI' })}>Gowri Panchangam</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'DAILY', panchangTable: 'HORA' })}>Shubha Hora (24)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'FESTIVALS', panchangFestFilter: 'EKADASHI' })}>Ekadashi Dates</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'FESTIVALS', panchangFestFilter: 'PRADOSHAM' })}>Pradosham Dates</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'panchang', panchangView: 'FESTIVALS', panchangFestFilter: 'SANKRANTI' })}>Sankranti Calendar</button>
+            </div>
+            <div className="dp-footer-col">
+              <h4>Jyotish &amp; Reports</h4>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'charts' })}>Janam Kundli (D1–D60)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'nadi_report' })}>BNN Nadi Report (11 Areas)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'matchmaking' })}>Kundli Matching (36-Point)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'dasha' })}>Dasha &amp; Gochara</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'remedies' })}>Remedies &amp; Gem Audit</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'samudrika' })}>Hand &amp; Face Analysis</button>
+            </div>
+            <div className="dp-footer-col">
+              <h4>Sky &amp; Calculators</h4>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'RASHIFAL' })}>Daily Rashifal (12 Signs)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'SKY' })}>Live Sky (9 Grahas)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'SKY' })}>Solar &amp; Lunar Eclipses</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'NUMEROLOGY' })}>Numerology &amp; Lo Shu Grid</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'BABY_GHATI' })}>Baby Name Syllables (108)</button>
+              <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'DUAL' })}>Vedic vs Western &amp; Returns</button>
+            </div>
+          </div>
+          <div className="dp-footer-bottom">
+            <span>© {new Date().getFullYear()} Jyotish Studio · Vedic Panchang &amp; Multi-Paddhati Jyotish (Swiss Ephemeris &amp; Classical Surya Siddhanta)</span>
+            <span>Informational &amp; cultural reference only — consult qualified professionals for medical, legal, or financial decisions.</span>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
 
