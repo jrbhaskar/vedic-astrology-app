@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  LogIn,
   Printer,
   Save,
   ShieldAlert,
@@ -40,6 +41,7 @@ import { MatchmakingTab } from './components/MatchmakingTab';
 import { NadiReportTab } from './components/NadiReportTab';
 import { PanchangTab, type PanchangNavTarget } from './components/PanchangTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
+import { SignInScreen } from './components/SignInScreen';
 import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
 import type { AnalysisResponse, BirthInput, PlaceItem, SystemsMeta } from './types';
@@ -127,11 +129,36 @@ function inferMenuId(route: NavRoute): string {
   return 'jyotish';
 }
 
+function isPublicNavRoute(route: NavRoute, menuId: string): boolean {
+  if (route.tab === 'home') return true;
+  if (route.tab === 'panchang' && menuId === 'panchang') return true;
+  return false;
+}
+
+function describeNavRoute(route: NavRoute, menuId: string): string {
+  if (menuId === 'calendars') return 'Calendars';
+  if (menuId === 'festivals') return 'Vrat & Festivals';
+  if (menuId === 'muhurat') return 'Muhurat & Choghadiya Tools';
+  if (menuId === 'planets') return 'Planets, Eclipses & Rashifal';
+  if (menuId === 'calculators') return 'Calculators & Numerology';
+  if (route.tab === 'nadi_report') return 'Bhrigu Nandi Nadi Report';
+  if (route.tab === 'matchmaking') return 'Kundli Matching';
+  if (route.tab === 'charts') return 'Janam Kundli & Charts';
+  if (route.tab === 'dasha') return 'Dasha & Gochara Transits';
+  if (route.tab === 'remedies') return 'Remedies & Safe Gem Audit';
+  if (route.tab === 'paddhatis') return 'Multi-Paddhati Jyotish';
+  if (route.tab === 'samudrika') return 'Hand & Face Analysis';
+  if (route.tab === 'tools') return 'Jyotish Tools';
+  return 'Jyotish & Astrology Workspace';
+}
+
 export function App() {
   const [form, setForm] = useState<BirthInput>(DEFAULT_FORM);
   const [showCustomCoords, setShowCustomCoords] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [activeMenuId, setActiveMenuId] = useState<string>('home');
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{ route: NavRoute; menuId: string; label: string } | null>(null);
   const [homeCity, setHomeCity] = useState({
     placeName: 'Rajouri, Jammu & Kashmir, India',
     lat: 33.3778,
@@ -156,11 +183,13 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  const handleNavRoute = (route: NavRoute, menuId?: string) => {
+  const applyNavRoute = (route: NavRoute, menuId: string) => {
     const nextNonce = navNonce + 1;
     setNavNonce(nextNonce);
+    setShowSignIn(false);
+    setPendingNav(null);
     setActiveTab(route.tab);
-    setActiveMenuId(menuId ?? inferMenuId(route));
+    setActiveMenuId(menuId);
     if (route.tab === 'panchang') {
       if (route.panchangCity) {
         setHomeCity(route.panchangCity);
@@ -181,6 +210,22 @@ export function App() {
       setToolsSubTab(route.toolsSub);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavRoute = (route: NavRoute, menuId?: string) => {
+    const resolvedMenu = menuId ?? inferMenuId(route);
+    if (!auth.currentUser && !isPublicNavRoute(route, resolvedMenu)) {
+      setPendingNav({
+        route,
+        menuId: resolvedMenu,
+        label: describeNavRoute(route, resolvedMenu),
+      });
+      setShowSignIn(true);
+      setActiveMenuId(resolvedMenu);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    applyNavRoute(route, resolvedMenu);
   };
 
   const [loading, setLoading] = useState(false);
@@ -214,9 +259,12 @@ export function App() {
         setSavedProfiles([]);
         setRemedyPlans([]);
         setMatchHistory([]);
+        setActiveTab((prev) => (prev === 'home' || prev === 'panchang' ? prev : 'home'));
+        setActiveMenuId((prev) => (prev === 'home' || prev === 'panchang' ? prev : 'home'));
         return;
       }
 
+      setShowSignIn(false);
       unsubProfiles = subscribeBirthProfiles(user.uid, setSavedProfiles);
       unsubRemedies = subscribeRemedyPlans(user.uid, setRemedyPlans);
       unsubMatches = subscribeMatchmakingRecords(user.uid, setMatchHistory);
@@ -325,7 +373,7 @@ export function App() {
     ? (activeMdNode.antardashas?.[selectedAdIndex] ?? null)
     : null;
 
-  const showBirthIntake = ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'tools'].includes(activeTab);
+  const showBirthIntake = !showSignIn && Boolean(fbUser) && ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'tools'].includes(activeTab);
   const headerTime = (() => {
     try {
       return new Intl.DateTimeFormat('en-IN', { timeZone: homeCity.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(clockNow);
@@ -397,31 +445,44 @@ export function App() {
               </button>
             </div>
 
+            {fbUser && (
+              <button
+                type="button"
+                className="pc-header-pill"
+                onClick={handleExportPdf}
+                disabled={!data && activeTab !== 'nadi_report'}
+                title="Print or Save as PDF"
+              >
+                <Printer size={14} />
+                PDF
+              </button>
+            )}
+
             <button
               type="button"
+              id="top-login-btn"
               className="pc-header-pill"
-              onClick={() => setAccountOpen(true)}
-              title="Saved Charts, Remedy Tracker & Match History"
+              style={fbUser ? undefined : { background: 'var(--ink)', color: 'var(--paper)' }}
+              onClick={() => {
+                if (fbUser) {
+                  setAccountOpen(true);
+                } else {
+                  setPendingNav(null);
+                  setShowSignIn(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              title={fbUser ? 'Saved Charts, Remedy Tracker & Match History' : 'Login with Google'}
             >
-              <User size={14} />
-              {fbUser ? (fbUser.displayName || 'My Charts') : 'Sign in'}
-            </button>
-            <button
-              type="button"
-              className="pc-header-pill"
-              onClick={handleExportPdf}
-              disabled={!data && activeTab !== 'nadi_report'}
-              title="Print or Save as PDF"
-            >
-              <Printer size={14} />
-              PDF
+              {fbUser ? <User size={14} /> : <LogIn size={14} />}
+              {fbUser ? (fbUser.displayName || 'Account') : 'Login'}
             </button>
           </div>
         </div>
       </header>
 
       {/* Floating Pill Navigation Bar */}
-      <DrikNavBar activeTab={activeTab} activeMenuId={activeMenuId} onNavigate={handleNavRoute} />
+      <DrikNavBar activeTab={activeTab} activeMenuId={activeMenuId} isSignedIn={Boolean(fbUser)} onNavigate={handleNavRoute} />
 
       <div className="app-shell">
         {/* Birth Details Intake Panel (shown on Jyotish chart/analysis tabs) */}
@@ -714,6 +775,25 @@ export function App() {
       )}
 
       {/* Main Content Area */}
+      {showSignIn ? (
+        <SignInScreen
+          requestedFeature={pendingNav?.label}
+          onBackToPanchang={() => {
+            setShowSignIn(false);
+            setPendingNav(null);
+            setActiveTab('home');
+            setActiveMenuId('home');
+          }}
+          onSignedIn={() => {
+            if (pendingNav) {
+              applyNavRoute(pendingNav.route, pendingNav.menuId);
+            } else {
+              setShowSignIn(false);
+            }
+          }}
+        />
+      ) : (
+        <>
       {activeTab === 'home' && (
         <AlmanacHome
           placeName={homeCity.placeName}
@@ -1842,6 +1922,8 @@ export function App() {
       )}
 
       {activeTab === 'matchmaking' && <MatchmakingTab />}
+        </>
+      )}
 
       <AccountModal
         open={accountOpen}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Lock, Menu, X } from 'lucide-react';
 import type { PanchangLang } from '../panchangLabels';
 import type { ToolsSubTab } from './ToolsTab';
 
@@ -173,10 +173,11 @@ export const DRIK_MENUS: MenuGroup[] = [
 interface DrikNavBarProps {
   activeTab: AppTabKey;
   activeMenuId?: string;
+  isSignedIn?: boolean;
   onNavigate: (route: NavRoute, menuId?: string) => void;
 }
 
-export function DrikNavBar({ activeTab, activeMenuId, onNavigate }: DrikNavBarProps) {
+export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavigate }: DrikNavBarProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -216,6 +217,7 @@ export function DrikNavBar({ activeTab, activeMenuId, onNavigate }: DrikNavBarPr
               ? activeMenuId === group.id
               : group.activeTabs.includes(activeTab);
             const isOpen = openMenuId === group.id;
+            const locked = !isSignedIn && group.id !== 'home' && group.id !== 'panchang';
             return (
               <li
                 key={group.id}
@@ -237,12 +239,15 @@ export function DrikNavBar({ activeTab, activeMenuId, onNavigate }: DrikNavBarPr
                   }}
                 >
                   {group.label}
+                  {locked && <Lock size={11} style={{ opacity: 0.65 }} />}
                   {group.items && <ChevronDown size={13} />}
                 </button>
 
                 {group.items && isOpen && (
                   <div className={`dp-dropdown ${group.wide ? 'dp-dropdown-wide' : ''}`} role="menu">
-                    <div className="dp-dropdown-group-label">{group.label}</div>
+                    <div className="dp-dropdown-group-label">
+                      {group.label}{locked ? ' · Sign in required' : ''}
+                    </div>
                     {group.items.map((item) => (
                       <button
                         key={item.label}
