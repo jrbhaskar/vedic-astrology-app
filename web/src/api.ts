@@ -1,5 +1,6 @@
 import type {
   AnalysisResponse,
+  AnnualFestivalsData,
   AyanamsaDiffResult,
   BirthInput,
   BtrEventInput,
@@ -7,6 +8,7 @@ import type {
   ForecastsData,
   FullPanchangData,
   MatchmakingResult,
+  MonthlyPanchangData,
   MuhurtaResult,
   PlaceItem,
   PrashnaResult,
@@ -139,6 +141,33 @@ export function fetchFullPanchang(params: {
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
 }): Promise<FullPanchangData> {
   return requestJson('/api/v1/panchang/full', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export function fetchMonthlyPanchang(params: {
+  year: number;
+  month: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<MonthlyPanchangData> {
+  return requestJson('/api/v1/panchang/month', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export function fetchAnnualFestivals(params: {
+  year: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<AnnualFestivalsData> {
+  return requestJson('/api/v1/panchang/festivals', {
     method: 'POST',
     body: JSON.stringify(params),
   });

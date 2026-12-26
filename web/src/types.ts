@@ -841,6 +841,91 @@ export interface FullPanchangData {
   reference_note: string;
 }
 
+export interface PanchangTag {
+  title: string;
+  category: 'MAJOR' | 'EKADASHI' | 'PRADOSHAM' | 'CHATURTHI' | 'PURNIMA_AMAVASYA' | 'SANKRANTI' | 'VRAT';
+  detail: string;
+}
+
+export interface MonthlyPanchangDay {
+  date: string;
+  day: number;
+  weekday: string;
+  weekday_sanskrit: string;
+  sunrise: string;
+  sunset: string;
+  rahu_kalam: string;
+  yamaganda: string;
+  gulikai_kalam: string;
+  tithi_index: number;
+  tithi_short: string;
+  tithi_name: string;
+  tithi_end: string;
+  paksha: string;
+  nakshatra: string;
+  nakshatra_end: string;
+  yoga: string;
+  amanta_month: string;
+  purnimanta_month: string;
+  is_adhika: boolean;
+  tags: PanchangTag[];
+}
+
+export interface MonthlyPanchangData {
+  year: number;
+  month: number;
+  month_name: string;
+  num_days: number;
+  first_weekday_sun0: number;
+  timezone: string;
+  latitude: number;
+  longitude: number;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  method_label: string;
+  samvat: { shaka_samvat: number; vikram_samvat: number; samvatsara: string };
+  amanta_months: string[];
+  purnimanta_months: string[];
+  days: MonthlyPanchangDay[];
+  note: string;
+}
+
+export interface FestivalEntry {
+  date: string;
+  weekday: string;
+  title: string;
+  detail: string;
+  tithi: string;
+  nakshatra: string;
+  amanta_month: string;
+  purnimanta_month: string;
+  sunrise: string;
+}
+
+export interface AnnualFestivalsData {
+  year: number;
+  timezone: string;
+  latitude: number;
+  longitude: number;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  method_label: string;
+  counts: {
+    major_festivals: number;
+    ekadashi: number;
+    pradosham: number;
+    chaturthi: number;
+    purnima_amavasya: number;
+    sankranti: number;
+  };
+  major_festivals: FestivalEntry[];
+  ekadashi: FestivalEntry[];
+  pradosham: FestivalEntry[];
+  chaturthi: FestivalEntry[];
+  purnima_amavasya: FestivalEntry[];
+  sankranti: FestivalEntry[];
+  note: string;
+}
+
+
 
 
 

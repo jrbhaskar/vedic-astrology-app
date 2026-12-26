@@ -330,7 +330,7 @@ def test_concern_answer_routing_and_safety():
     })
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["meta"]["engine_version"] == "2.6.0"
+    assert d1["meta"]["engine_version"] == "2.7.0"
     ca = d1["concern_answer"]
     assert ca is not None
     assert ca["matched_explicitly"] is True
@@ -456,6 +456,95 @@ def test_full_panchang_surya_and_drik():
     assert drik.status_code == 200
     assert drik.json()["method"] == "DRIK_GANITA"
     assert drik.json()["pancha_anga"]["nakshatra"]["name"] == "Pushya"
+
+
+def test_rajouri_monthly_panchang_and_festivals():
+    # 1. Verify Rajouri, Katra & Poonch are searchable
+    places_resp = client.get("/api/v1/places/search?q=rajouri")
+    assert places_resp.status_code == 200
+    places = places_resp.json()["places"]
+    assert any(p["name"] == "Rajouri" and p["admin1"] == "Jammu & Kashmir" for p in places)
+    raj = next(p for p in places if p["name"] == "Rajouri")
+    assert abs(raj["lat"] - 33.3778) < 0.01
+    assert abs(raj["lon"] - 74.3152) < 0.01
+
+    assert any(p["name"] == "Katra" for p in client.get("/api/v1/places/search?q=katra").json()["places"])
+    assert any(p["name"] == "Poonch" for p in client.get("/api/v1/places/search?q=poonch").json()["places"])
+
+    # 2. Verify Rajouri daily Panchang (2027-01-22 Pausha Purnima)
+    day_resp = client.post("/api/v1/panchang/full", json={
+        "date": "2027-01-22",
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "DRIK_GANITA",
+    })
+    assert day_resp.status_code == 200
+    dd = day_resp.json()
+    assert dd["pancha_anga"]["tithi"]["name"] == "Shukla Purnima"
+    assert "07:3" in dd["astronomy"]["sunrise"]
+
+    # 3. Verify monthly calendar for Rajouri (Jan 2027 — 31 days)
+    mon_resp = client.post("/api/v1/panchang/month", json={
+        "year": 2027,
+        "month": 1,
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "DRIK_GANITA",
+    })
+    assert mon_resp.status_code == 200
+    md = mon_resp.json()
+    assert md["num_days"] == 31
+    assert len(md["days"]) == 31
+    day_22 = next(d for d in md["days"] if d["day"] == 22)
+    assert day_22["tithi_name"] == "Shukla Purnima"
+    assert day_22["purnimanta_month"] == "Pausha"
+    assert any("Purnima" in t["title"] for t in day_22["tags"])
+
+    # 4. Verify Adhika Jyeshtha detection in May 2026
+    may26 = client.post("/api/v1/panchang/month", json={
+        "year": 2026,
+        "month": 5,
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "DRIK_GANITA",
+    }).json()
+    assert any("Adhika" in m for m in may26["amanta_months"])
+
+    # 5. Verify annual festivals for Rajouri (2027, both Drik & Surya Siddhanta)
+    fest_drik = client.post("/api/v1/panchang/festivals", json={
+        "year": 2027,
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "DRIK_GANITA",
+    })
+    assert fest_drik.status_code == 200
+    fd = fest_drik.json()
+    assert fd["counts"]["ekadashi"] == 24
+    assert fd["counts"]["sankranti"] == 12
+    assert fd["counts"]["major_festivals"] >= 28
+    diwali = next(f for f in fd["major_festivals"] if "Diwali (Lakshmi Puja)" in f["title"])
+    assert diwali["date"] == "2027-10-29"
+    assert diwali["purnimanta_month"] == "Kartika"
+    assert any("Lohri" in f["title"] for f in fd["major_festivals"])
+    assert any("Makara Sankranti" in f["title"] for f in fd["major_festivals"])
+    assert any("Sharad Navratri Begins" in f["title"] for f in fd["major_festivals"])
+
+    fest_ss = client.post("/api/v1/panchang/festivals", json={
+        "year": 2027,
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "SURYA_SIDDHANTA",
+    })
+    assert fest_ss.status_code == 200
+    assert fest_ss.json()["counts"]["ekadashi"] == 24
+    assert fest_ss.json()["counts"]["sankranti"] == 12
+    assert client.get("/health").json()["version"] == "2.7.0"
+
 
 
 

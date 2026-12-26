@@ -20,6 +20,7 @@ from .analyzers.muhurta import scan_muhurta_dates
 from .analyzers.nadi import analyze_bnn
 from .analyzers.narrative import build_grounded_narrative
 from .analyzers.paddhatis import analyze_jaimini, analyze_kp, analyze_lal_kitab
+from .analyzers.panchang_calendar import compute_annual_festivals, compute_monthly_panchang
 from .analyzers.panchang_full import compute_full_panchang
 from .analyzers.parashari import analyze_parashari
 from .analyzers.prashna import PRASHNA_TOPICS, evaluate_kp_prashna
@@ -114,6 +115,23 @@ class FullPanchangRequest(BaseModel):
     method: str = Field(default="SURYA_SIDDHANTA")
 
 
+class MonthlyPanchangRequest(BaseModel):
+    year: int = Field(..., ge=1900, le=2100)
+    month: int = Field(..., ge=1, le=12)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
+class FestivalsRequest(BaseModel):
+    year: int = Field(..., ge=1900, le=2100)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -165,7 +183,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.6.0",
+            "engine_version": "2.7.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -239,9 +257,38 @@ def get_full_panchang(req: FullPanchangRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"Full panchang calculation failed: {exc}") from exc
 
 
+@app.post("/api/v1/panchang/month")
+def get_monthly_panchang(req: MonthlyPanchangRequest) -> dict:
+    try:
+        return compute_monthly_panchang(
+            year=req.year,
+            month=req.month,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Monthly panchang calculation failed: {exc}") from exc
+
+
+@app.post("/api/v1/panchang/festivals")
+def get_annual_festivals(req: FestivalsRequest) -> dict:
+    try:
+        return compute_annual_festivals(
+            year=req.year,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Annual festivals calculation failed: {exc}") from exc
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.6.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.7.0"}
 
 
 @app.get("/api/v1/meta/systems")
