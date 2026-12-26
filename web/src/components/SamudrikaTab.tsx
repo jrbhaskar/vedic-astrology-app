@@ -3,12 +3,17 @@ import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  Eye,
   Hand,
   Lock,
   ScanFace,
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  detectPalmLines,
+  type PalmLineDetectionResult,
+} from '../palmLines';
 import {
   HAND_ELEMENT_META,
   HAND_LINE_OPTIONS,
@@ -62,7 +67,14 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawHandOverlay(canvas: HTMLCanvasElement, img: HTMLImageElement, landmarks: Point3D[]) {
+function drawHandOverlay(
+  canvas: HTMLCanvasElement,
+  img: HTMLImageElement,
+  landmarks: Point3D[],
+  lineResult: PalmLineDetectionResult | null,
+  showLines = true,
+  showLandmarks = true,
+) {
   const maxW = 540;
   const scale = Math.min(1, maxW / Math.max(1, img.naturalWidth));
   const w = Math.round(img.naturalWidth * scale);
@@ -74,61 +86,129 @@ function drawHandOverlay(canvas: HTMLCanvasElement, img: HTMLImageElement, landm
 
   ctx.drawImage(img, 0, 0, w, h);
 
-  // Palm reference box (wrist → middle base, index base → pinky base)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.lineWidth = 2;
-  for (const [a, b] of HAND_CONNECTIONS) {
-    const pa = landmarks[a];
-    const pb = landmarks[b];
-    ctx.beginPath();
-    ctx.moveTo(pa.x * w, pa.y * h);
-    ctx.lineTo(pb.x * w, pb.y * h);
-    ctx.stroke();
+  if (showLandmarks) {
+    // Palm reference frame (subtle so lines stay primary)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.6;
+    for (const [a, b] of HAND_CONNECTIONS) {
+      const pa = landmarks[a];
+      const pb = landmarks[b];
+      ctx.beginPath();
+      ctx.moveTo(pa.x * w, pa.y * h);
+      ctx.lineTo(pb.x * w, pb.y * h);
+      ctx.stroke();
+    }
+
+    // Highlight planetary finger axes
+    const fingerPaths: [number, number, string][] = [
+      [5, 8, '#f0b23a'],
+      [9, 12, '#6ea8fe'],
+      [13, 16, '#ea6f5d'],
+      [17, 20, '#3ac288'],
+    ];
+    for (const [a, b, col] of fingerPaths) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(landmarks[a].x * w, landmarks[a].y * h);
+      ctx.lineTo(landmarks[b].x * w, landmarks[b].y * h);
+      ctx.stroke();
+    }
+
+    // Landmark nodes
+    for (let i = 0; i < landmarks.length; i++) {
+      const p = landmarks[i];
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(p.x * w, p.y * h, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(p.x * w, p.y * h, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Tip planet badges
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const tip of FINGER_TIPS) {
+      const p = landmarks[tip.idx];
+      const x = p.x * w;
+      const y = Math.max(14, p.y * h - 16);
+      ctx.fillStyle = tip.color;
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(tip.label, x, y);
+    }
   }
 
-  // Highlight planetary finger lines
-  const fingerPaths: [number, number, string][] = [
-    [5, 8, '#f0b23a'],
-    [9, 12, '#6ea8fe'],
-    [13, 16, '#ea6f5d'],
-    [17, 20, '#3ac288'],
-  ];
-  for (const [a, b, col] of fingerPaths) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(landmarks[a].x * w, landmarks[a].y * h);
-    ctx.lineTo(landmarks[b].x * w, landmarks[b].y * h);
-    ctx.stroke();
-  }
+  // Draw automatically traced major palm lines
+  if (showLines && lineResult) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-  // Nodes
-  for (let i = 0; i < landmarks.length; i++) {
-    const p = landmarks[i];
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(p.x * w, p.y * h, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fef3c7';
-    ctx.beginPath();
-    ctx.arc(p.x * w, p.y * h, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
+    for (const line of lineResult.lines) {
+      if (line.points.length < 2) continue;
 
-  // Tip planet badges
-  ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const tip of FINGER_TIPS) {
-    const p = landmarks[tip.idx];
-    const x = p.x * w;
-    const y = Math.max(14, p.y * h - 16);
-    ctx.fillStyle = tip.color;
-    ctx.beginPath();
-    ctx.arc(x, y, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(tip.label, x, y);
+      const traceCurve = () => {
+        ctx.beginPath();
+        ctx.moveTo(line.points[0].x * w, line.points[0].y * h);
+        for (let i = 1; i < line.points.length - 1; i++) {
+          const xc = ((line.points[i].x + line.points[i + 1].x) * 0.5) * w;
+          const yc = ((line.points[i].y + line.points[i + 1].y) * 0.5) * h;
+          ctx.quadraticCurveTo(line.points[i].x * w, line.points[i].y * h, xc, yc);
+        }
+        const last = line.points[line.points.length - 1];
+        ctx.lineTo(last.x * w, last.y * h);
+      };
+
+      const isFaint = line.level === 'FAINT';
+
+      // Dark halo underneath for high contrast on all skin tones
+      ctx.save();
+      ctx.setLineDash(isFaint ? [6, 5] : []);
+      ctx.strokeStyle = isFaint ? 'rgba(15, 23, 42, 0.45)' : 'rgba(15, 23, 42, 0.78)';
+      ctx.lineWidth = isFaint ? 4.0 : 5.4;
+      traceCurve();
+      ctx.stroke();
+
+      // Colored palm line stroke
+      ctx.strokeStyle = line.color;
+      ctx.globalAlpha = isFaint ? 0.65 : 0.95;
+      ctx.lineWidth = isFaint ? 2.2 : 3.1;
+      traceCurve();
+      ctx.stroke();
+      ctx.restore();
+
+      // Compact pill label near the clearest segment
+      const labelIdx =
+        line.key === 'fateLine'
+          ? Math.floor(line.points.length * 0.68)
+          : line.key === 'lifeLine'
+            ? Math.floor(line.points.length * 0.58)
+            : Math.floor(line.points.length * 0.5);
+      const anchor = line.points[Math.min(line.points.length - 1, labelIdx)];
+      const tag = line.name.replace(' Line', '');
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      const tw = ctx.measureText(tag).width + 10;
+      const lx = Math.max(4, Math.min(w - tw - 4, anchor.x * w - tw * 0.5));
+      const ly = Math.max(4, Math.min(h - 18, anchor.y * h - 16));
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+      ctx.beginPath();
+      ctx.roundRect(lx, ly, tw, 15, 6);
+      ctx.fill();
+      ctx.strokeStyle = line.color;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, lx + tw * 0.5, ly + 7.5);
+    }
   }
 }
 
@@ -217,9 +297,15 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
 
   // Hand state
   const handCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const handImgRef = useRef<HTMLImageElement | null>(null);
+  const handLandmarksRef = useRef<Point3D[] | null>(null);
   const [handUrl, setHandUrl] = useState<string | null>(null);
   const [handQuality, setHandQuality] = useState<ImageQualityReport | null>(null);
   const [handMetrics, setHandMetrics] = useState<HandGeometryMetrics | null>(null);
+  const [palmLineResult, setPalmLineResult] = useState<PalmLineDetectionResult | null>(null);
+  const [showLines, setShowLines] = useState(true);
+  const [showLandmarks, setShowLandmarks] = useState(true);
+  const [showCreaseMap, setShowCreaseMap] = useState(false);
   const [handLoading, setHandLoading] = useState(false);
   const [handError, setHandError] = useState<string | null>(null);
   const [manualHandElement, setManualHandElement] = useState<ElementType | ''>('');
@@ -229,6 +315,20 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
     lifeLine: 'UNSET',
     fateLine: 'UNSET',
   });
+
+  // Redraw palm overlay immediately when layer toggles change
+  useEffect(() => {
+    if (handCanvasRef.current && handImgRef.current && handLandmarksRef.current) {
+      drawHandOverlay(
+        handCanvasRef.current,
+        handImgRef.current,
+        handLandmarksRef.current,
+        palmLineResult,
+        showLines,
+        showLandmarks,
+      );
+    }
+  }, [palmLineResult, showLines, showLandmarks]);
 
   // Face state
   const faceCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -247,9 +347,13 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
 
   const clearHand = () => {
     if (handUrl) URL.revokeObjectURL(handUrl);
+    handImgRef.current = null;
+    handLandmarksRef.current = null;
     setHandUrl(null);
     setHandQuality(null);
     setHandMetrics(null);
+    setPalmLineResult(null);
+    setShowCreaseMap(false);
     setHandError(null);
     if (handCanvasRef.current) {
       const ctx = handCanvasRef.current.getContext('2d');
@@ -276,9 +380,13 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
 
     if (handUrl) URL.revokeObjectURL(handUrl);
     const nextUrl = URL.createObjectURL(file);
+    handImgRef.current = null;
+    handLandmarksRef.current = null;
     setHandUrl(nextUrl);
     setHandError(null);
     setHandMetrics(null);
+    setPalmLineResult(null);
+    setShowCreaseMap(false);
     setHandLoading(true);
 
     try {
@@ -304,7 +412,18 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
       const handedness = res.handednesses?.[0]?.[0]?.categoryName ?? 'Hand';
       const metrics = analyzeHandLandmarks(lms, img.naturalWidth, img.naturalHeight, handedness);
       setHandMetrics(metrics);
-      if (handCanvasRef.current) drawHandOverlay(handCanvasRef.current, img, lms);
+
+      // Automatically trace major palm creases inside the normalized palm frame
+      const detected = detectPalmLines(img, lms);
+      handImgRef.current = img;
+      handLandmarksRef.current = lms;
+      setPalmLineResult(detected);
+      setLines(detected.suggestedObservations);
+      setShowLines(true);
+
+      if (handCanvasRef.current) {
+        drawHandOverlay(handCanvasRef.current, img, lms, detected, true, showLandmarks);
+      }
     } catch (err) {
       setHandError(
         err instanceof Error
@@ -464,6 +583,76 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
               }}
             />
 
+            {palmLineResult && !handLoading && (
+              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${showLines ? 'btn-primary' : ''}`}
+                    onClick={() => setShowLines((v) => !v)}
+                  >
+                    <Eye size={13} /> {showLines ? 'Hide Auto Lines' : 'Show Auto Lines'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${showLandmarks ? 'btn-primary' : ''}`}
+                    onClick={() => setShowLandmarks((v) => !v)}
+                  >
+                    {showLandmarks ? 'Hide Landmarks' : 'Show Landmarks'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${showCreaseMap ? 'btn-primary' : ''}`}
+                    onClick={() => setShowCreaseMap((v) => !v)}
+                  >
+                    {showCreaseMap ? 'Hide Crease Map' : 'Show Crease Map'}
+                  </button>
+                  <span className={`badge ${palmLineResult.overallClarity >= 60 ? 'badge-support' : 'badge-watch'}`}>
+                    Clarity: {palmLineResult.overallClarity}%
+                  </span>
+                </div>
+
+                <div className="panel-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                    <strong>Auto-Traced Major Lines:</strong> {palmLineResult.note}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 6 }}>
+                    {palmLineResult.lines.map((ln) => (
+                      <div
+                        key={ln.key}
+                        style={{
+                          borderLeft: `3px solid ${ln.color}`,
+                          paddingLeft: 8,
+                          fontSize: '0.77rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <strong>{ln.name}</strong>
+                          <span className={`badge ${ln.level === 'STRONG' ? 'badge-support' : ln.level === 'MODERATE' ? 'badge-watch' : 'badge-neutral'}`}>
+                            {ln.level} · {ln.confidence}%
+                          </span>
+                        </div>
+                        <div style={{ color: 'var(--ink-muted)', marginTop: 1 }}>{ln.summary}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {showCreaseMap && palmLineResult.creaseMapDataUrl && (
+                  <div className="panel-subtle" style={{ textAlign: 'center' }}>
+                    <div className="stat-label" style={{ marginBottom: 6 }}>
+                      Normalized Palm Crease Filter Map (bright = dark crease detected)
+                    </div>
+                    <img
+                      src={palmLineResult.creaseMapDataUrl}
+                      alt="Detected palm crease map"
+                      style={{ width: 200, height: 200, borderRadius: 6, border: '1px solid var(--border-subtle)', margin: '0 auto' }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
             {!handUrl && !handLoading && (
               <div className="panel-subtle" style={{ textAlign: 'center', padding: 30, color: 'var(--ink-muted)', fontSize: '0.84rem' }}>
                 <Hand size={28} style={{ opacity: 0.45, marginBottom: 6 }} />
@@ -566,20 +755,33 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
               )}
             </div>
 
-            {/* Guided Major Lines Checklist (Honest alternative to error-prone AI crease guessing) */}
+            {/* Guided Major Lines Checklist (auto-populated from detected lines, editable by user) */}
             <div className="panel">
-              <h2>Interactive Major Lines Checklist</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                <h2>Major Palm Lines Assessment</h2>
+                {palmLineResult && <span className="badge badge-support">Auto-Traced</span>}
+              </div>
               <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginBottom: 10 }}>
-                Fine palm creases often blur under camera lighting. Confirm what you see directly on your palm for traditional Hastarekha notes:
+                {palmLineResult
+                  ? 'Pre-filled from the auto-traced creases on your photo. Adjust any dropdown if a shadow or faint crease needs correction:'
+                  : 'Upload a flat palm photo to auto-trace major lines, or select traits directly below:'}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {HAND_LINE_OPTIONS.map((group) => {
                   const selected = group.options.find((o) => o.value === lines[group.key]);
+                  const autoLine = palmLineResult?.lines.find((l) => l.key === group.key);
                   return (
-                    <div key={group.key} className="panel-subtle">
-                      <label htmlFor={`line-${group.key}`} style={{ display: 'block', fontWeight: 600, fontSize: '0.82rem', marginBottom: 4 }}>
-                        {group.title}
-                      </label>
+                    <div key={group.key} className="panel-subtle" style={autoLine ? { borderLeft: `3px solid ${autoLine.color}` } : undefined}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <label htmlFor={`line-${group.key}`} style={{ fontWeight: 600, fontSize: '0.82rem' }}>
+                          {group.title}
+                        </label>
+                        {autoLine && (
+                          <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                            {lines[group.key] === autoLine.autoValue ? `auto (${autoLine.confidence}%)` : 'edited'}
+                          </span>
+                        )}
+                      </div>
                       <select
                         id={`line-${group.key}`}
                         value={lines[group.key]}
