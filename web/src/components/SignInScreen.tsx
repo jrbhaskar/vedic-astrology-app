@@ -57,7 +57,7 @@ export function SignInScreen({ requestedFeature, onBackToPanchang, onSignedIn }:
       <article className="pc-sheet">
         <div className="pc-bind">
           <span>Member Access</span>
-          <span>Jyotish Studio</span>
+          <span>Spanchang</span>
         </div>
         <div className="pc-perf" aria-hidden="true" />
 
@@ -82,7 +82,7 @@ export function SignInScreen({ requestedFeature, onBackToPanchang, onSignedIn }:
               <h2 style={{ fontSize: '1.38rem', lineHeight: 1.15 }}>
                 {requestedFeature
                   ? `Sign in to open ${requestedFeature}`
-                  : 'Sign in to Jyotish Studio'}
+                  : 'Sign in to Spanchang'}
               </h2>
               <p style={{ fontSize: '0.88rem', color: 'var(--muted)', marginTop: 4 }}>
                 Today&apos;s Panchang is always open to everyone. Sign in with Google to unlock charts, calendars, festivals, Muhurat, calculators, and saved profiles.

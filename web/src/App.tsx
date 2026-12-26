@@ -404,8 +404,8 @@ export function App() {
               <Sun size={22} />
             </div>
             <div>
-              <div className="dp-brand-title">Jyotish Studio</div>
-              <div className="dp-brand-sub">Daily Panchang · Hindu Calendar · Jyotish</div>
+              <div className="dp-brand-title">Spanchang</div>
+              <div className="dp-brand-sub">spanchang.com · Daily Panchang &amp; Jyotish</div>
             </div>
           </button>
 
@@ -1991,7 +1991,7 @@ export function App() {
             </div>
           </div>
           <div className="dp-footer-bottom">
-            <span>© {new Date().getFullYear()} Jyotish Studio · Vedic Panchang &amp; Multi-Paddhati Jyotish (Swiss Ephemeris &amp; Classical Surya Siddhanta)</span>
+            <span>© {new Date().getFullYear()} Spanchang (spanchang.com) · Vedic Panchang &amp; Multi-Paddhati Jyotish (Swiss Ephemeris &amp; Classical Surya Siddhanta)</span>
             <span>Informational &amp; cultural reference only — consult qualified professionals for medical, legal, or financial decisions.</span>
           </div>
         </div>
