@@ -1,0 +1,185 @@
+"""FastAPI entrypoint for the stateless Vedic Astrology Calculation & Diagnosis Engine."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from .analyzers.diagnosis import run_problem_diagnosis
+from .analyzers.matchmaking import compute_ashta_koota
+from .analyzers.paddhatis import analyze_jaimini, analyze_kp, analyze_lal_kitab
+from .analyzers.parashari import analyze_parashari
+from .constants import AVAILABLE_SYSTEMS, LIFE_DOMAINS, SIGNS
+from .ephemeris import compute_full_ephemeris, compute_panchang, compute_sidereal_positions
+from .places import search_places
+
+app = FastAPI(
+    title="Vedic Astrology Engine (Jyotish API)",
+    version="1.0.0",
+    description="Deterministic Swiss Ephemeris & multi-paddhati Vedic astrology calculation engine.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class BirthData(BaseModel):
+    full_name: str = Field(default="Native", max_length=120)
+    birth_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$", description="YYYY-MM-DD")
+    birth_time: str = Field(..., pattern=r"^\d{2}:\d{2}(:\d{2})?$", description="HH:MM or HH:MM:SS (24h local civil time)")
+    place_name: str = Field(default="New Delhi, India", max_length=160)
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    ayanamsa: str = Field(default="LAHIRI")
+    node_type: str = Field(default="TRUE_NODE")
+    house_system: str = Field(default="WHOLE_SIGN")
+    as_of_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class DiagnoseRequest(BirthData):
+    life_domain: str = Field(default="ALL")
+    user_concern: str | None = Field(default=None, max_length=500)
+
+
+class MatchmakingRequest(BaseModel):
+    partner_a: BirthData
+    partner_b: BirthData
+
+
+def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
+    try:
+        eph = compute_full_ephemeris(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            ayanamsa=req.ayanamsa,
+            node_type=req.node_type,
+            house_system=req.house_system,
+            as_of_date=req.as_of_date,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid birth date/time/timezone input: {exc}") from exc
+
+    parashari = analyze_parashari(eph["natal"])
+    kp = analyze_kp(eph["natal"], eph["transit"], eph["current_panchang"])
+    jaimini = analyze_jaimini(eph["natal"], req.birth_date, eph["input"]["as_of_date"])
+    lal_kitab = analyze_lal_kitab(eph["natal"])
+    diagnosis = run_problem_diagnosis(
+        eph,
+        parashari,
+        kp,
+        jaimini,
+        user_concern=user_concern,
+        selected_domain=life_domain,
+    )
+
+    return {
+        "meta": {
+            "engine_version": "1.0.0",
+            "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
+            "full_name": req.full_name,
+            "place_name": req.place_name,
+        },
+        "input": eph["input"],
+        "natal": eph["natal"],
+        "transit": eph["transit"],
+        "natal_panchang": eph["natal_panchang"],
+        "current_panchang": eph["current_panchang"],
+        "dashas": eph["dashas"],
+        "parashari": parashari,
+        "kp": kp,
+        "jaimini": jaimini,
+        "lal_kitab": lal_kitab,
+        "diagnosis": diagnosis,
+        "signs": SIGNS,
+    }
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "service": "astro-engine", "version": "1.0.0"}
+
+
+@app.get("/api/v1/meta/systems")
+def get_systems() -> dict:
+    return {
+        **AVAILABLE_SYSTEMS,
+        "life_domains": [{"id": k, "label": v["label"]} for k, v in LIFE_DOMAINS.items()],
+    }
+
+
+@app.get("/api/v1/places/search")
+def places_search(q: str = Query(default=""), limit: int = Query(default=12, ge=1, le=50)) -> dict:
+    return {"places": search_places(q, limit=limit)}
+
+
+@app.get("/api/v1/panchang/today")
+def panchang_today(
+    lat: float = Query(default=28.6139, ge=-90.0, le=90.0),
+    lon: float = Query(default=77.2090, ge=-180.0, le=180.0),
+    tz: str = Query(default="Asia/Kolkata"),
+    ayanamsa: str = Query(default="LAHIRI"),
+) -> dict:
+    try:
+        now_utc = datetime.now(timezone.utc)
+        ZoneInfo(tz)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid timezone: {exc}") from exc
+    pos = compute_sidereal_positions(now_utc, lat, lon, ayanamsa=ayanamsa)
+    p_map = {p["name"]: p for p in pos["planets"]}
+    panchang = compute_panchang(now_utc, p_map["Sun"]["longitude"], p_map["Moon"]["longitude"], lat, lon, tz)
+    return {
+        "as_of_utc": now_utc.isoformat(),
+        "timezone": tz,
+        "ayanamsa": ayanamsa.upper(),
+        "panchang": panchang,
+        "ascendant": pos["ascendant"],
+        "planets": pos["planets"],
+    }
+
+
+@app.post("/api/v1/chart")
+def calculate_chart(req: BirthData) -> dict:
+    return _build_full_analysis(req)
+
+
+@app.post("/api/v1/diagnose")
+def diagnose_problems(req: DiagnoseRequest) -> dict:
+    return _build_full_analysis(req, user_concern=req.user_concern, life_domain=req.life_domain)
+
+
+@app.post("/api/v1/matchmaking")
+def matchmaking(req: MatchmakingRequest) -> dict:
+    try:
+        eph_a = compute_full_ephemeris(
+            req.partner_a.birth_date, req.partner_a.birth_time,
+            req.partner_a.latitude, req.partner_a.longitude,
+            req.partner_a.iana_timezone, req.partner_a.ayanamsa,
+            req.partner_a.node_type, req.partner_a.house_system,
+        )
+        eph_b = compute_full_ephemeris(
+            req.partner_b.birth_date, req.partner_b.birth_time,
+            req.partner_b.latitude, req.partner_b.longitude,
+            req.partner_b.iana_timezone, req.partner_b.ayanamsa,
+            req.partner_b.node_type, req.partner_b.house_system,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid partner birth data: {exc}") from exc
+
+    return compute_ashta_koota(
+        eph_a["natal"], eph_b["natal"],
+        label_a=req.partner_a.full_name,
+        label_b=req.partner_b.full_name,
+    )
