@@ -552,6 +552,377 @@ export function buildChartCrossCheck(
   return items;
 }
 
+export interface PalmDomainReading {
+  domain: string;
+  title: string;
+  tag: 'Strong Tendency' | 'Balanced' | 'Adaptive' | 'Needs Visual Check';
+  reading: string;
+  practicalTip: string;
+  signals: string[];
+}
+
+export interface PalmCombinationInsight {
+  title: string;
+  summary: string;
+}
+
+export interface PalmInterpretationReport {
+  headline: string;
+  dataBasis: 'MEASURED_AND_AUTO' | 'MEASURED_MANUAL_LINES' | 'MANUAL_ONLY';
+  dataBasisLabel: string;
+  caveat: string | null;
+  overview: string[];
+  domains: PalmDomainReading[];
+  combinations: PalmCombinationInsight[];
+  strengths: string[];
+  watchOuts: string[];
+  balancedHabits: string[];
+  disclaimer: string;
+}
+
+const ELEMENT_HABITS: Record<ElementType, string[]> = {
+  EARTH: [
+    'Balance steady routine with short weekly novelty (travel, learning, or creative play) to keep thinking supple.',
+    'Physical grounding habits—walking barefoot on grass, gardening, or strength training—restore calm quickly.',
+  ],
+  AIR: [
+    'Pair high mental output with screen-free wind-down time and structured journaling to avoid decision fatigue.',
+    'Prioritize finishing one core commitment at a time before opening new parallel projects.',
+  ],
+  FIRE: [
+    'Channel strong initiative into timed sprints followed by deliberate pauses before replying in heated discussions.',
+    'Cooling, rhythmic practices (evening walks, hydration, slow breathing) sustain energy without burnout.',
+  ],
+  WATER: [
+    'Maintain gentle emotional boundaries in demanding rooms; quiet solo reflection recharges empathy.',
+    'Creative outlets (music, sketching, writing) help turn intuition into clear practical choices.',
+  ],
+};
+
+export function buildPalmInterpretation(
+  hand: HandGeometryMetrics | null,
+  lines: HandLineObservations,
+  lineConfidences: Partial<Record<keyof HandLineObservations, { level: 'STRONG' | 'MODERATE' | 'FAINT'; confidence: number }>>,
+  chart: AnalysisResponse | null,
+): PalmInterpretationReport | null {
+  const hasAnyLine = Object.values(lines).some((v) => v !== 'UNSET');
+  if (!hand && !hasAnyLine) return null;
+
+  const isMeasured = Boolean(hand && hand.handedness !== 'Manual');
+  const hasAuto = Object.keys(lineConfidences).length > 0;
+  const dataBasis: PalmInterpretationReport['dataBasis'] =
+    isMeasured && hasAuto ? 'MEASURED_AND_AUTO' : isMeasured ? 'MEASURED_MANUAL_LINES' : 'MANUAL_ONLY';
+  const dataBasisLabel =
+    dataBasis === 'MEASURED_AND_AUTO'
+      ? 'Landmark Proportions + Auto-Traced Lines'
+      : dataBasis === 'MEASURED_MANUAL_LINES'
+        ? 'Landmark Proportions + Selected Lines'
+        : 'Manual Selection';
+
+  const faintLines = (['heartLine', 'headLine', 'lifeLine', 'fateLine'] as const)
+    .filter((k) => lineConfidences[k]?.level === 'FAINT')
+    .map((k) =>
+      k === 'heartLine' ? 'Heart' : k === 'headLine' ? 'Head' : k === 'lifeLine' ? 'Life' : 'Fate',
+    );
+  const caveat =
+    faintLines.length > 0
+      ? `${faintLines.join(', ')} line${faintLines.length > 1 ? 's' : ''} showed faint photo contrast — confirm visually in soft side daylight before treating those specific takeaways as firm.`
+      : hand && !hand.poseOk
+        ? 'Palm pose appeared slightly tilted; retake straight-on if any finger ratios look unexpectedly skewed.'
+        : null;
+
+  const elemLabel = hand ? hand.elementLabel : 'Hand shape not specified';
+  const domPlanet = hand && hand.fingers.length > 0 ? hand.dominantFingerPlanet : null;
+  const prominentFingers = hand ? hand.fingers.filter((f) => f.status === 'Prominent') : [];
+  const compactFingers = hand ? hand.fingers.filter((f) => f.status === 'Compact') : [];
+
+  const headlineParts = [hand ? hand.elementLabel.split(' (')[0] : 'Palm Reading'];
+  if (domPlanet) headlineParts.push(`${domPlanet} Emphasis`);
+  if (lines.headLine === 'SLOPING_MOON') headlineParts.push('Imaginative Mind');
+  else if (lines.headLine === 'LONG_STRAIGHT') headlineParts.push('Structured Mind');
+  else if (lines.heartLine === 'CURVED_LONG') headlineParts.push('Expressive Heart');
+
+  // --- Overview Synthesis ---
+  const overview: string[] = [];
+  if (hand) {
+    let p1 = `Your proportions align with the ${elemLabel} (${hand.handedness === 'Manual' ? 'manually selected' : `palm H/W ratio ${hand.palmAspectRatio}, finger-to-palm ratio ${hand.middleFingerToPalmRatio}`}). ${hand.elementMeaning}`;
+    if (domPlanet && hand.fingers.length > 0) {
+      p1 += ` Among the planetary fingers, ${domPlanet} stands out relative to your Saturn baseline — ${PLANET_FINGER_NOTES[domPlanet].replace(/^Traditional link to /, 'traditionally linking to ')}`;
+    }
+    overview.push(p1);
+
+    if (hand.fingers.length > 0) {
+      const thumbNote =
+        hand.thumbToIndexBaseRatio >= 1.55
+          ? 'a longer thumb reach (traditionally linked with strong willpower and follow-through)'
+          : hand.thumbToIndexBaseRatio <= 1.15
+            ? 'a compact thumb reach (traditionally linked with flexibility and cooperative negotiation)'
+            : 'a balanced thumb reach (combining firmness with adaptability)';
+      const ratioNote =
+        hand.ratio2D4D >= 1.01
+          ? `2D:4D ratio ${hand.ratio2D4D} (index slightly longer than ring — traditionally echoing Jupiter/guidance tendencies)`
+          : hand.ratio2D4D <= 0.96
+            ? `2D:4D ratio ${hand.ratio2D4D} (ring slightly longer than index — traditionally echoing Sun/expressive drive)`
+            : `2D:4D ratio ${hand.ratio2D4D} (index and ring nearly balanced between Jupiter and Sun archetypes)`;
+      overview.push(`Measured secondary cues show ${thumbNote} and ${ratioNote}.`);
+    }
+  } else {
+    overview.push(
+      'This reading summarizes your selected major palm lines. Upload a flat palm photo in daylight to also measure your elemental hand type, finger planet ratios, and crease contrast automatically.',
+    );
+  }
+
+  // --- 4 Domain Synthesis Cards ---
+  const domains: PalmDomainReading[] = [];
+
+  // 1. Mind & Decision-Making
+  const headTextMap: Record<string, { title: string; tag: PalmDomainReading['tag']; read: string; tip: string }> = {
+    LONG_STRAIGHT: {
+      title: 'Structured & Analytical',
+      tag: 'Strong Tendency',
+      read: 'A long, straight Mastishka Rekha traditionally favors methodical reasoning, clear facts, and sequential planning. You are likely to prefer measurable proof over vague promises when making big commitments.',
+      tip: 'When stuck in analysis, set a clear decision deadline and test a small real-world step.',
+    },
+    SLOPING_MOON: {
+      title: 'Imaginative & Integrative',
+      tag: 'Strong Tendency',
+      read: 'A downward-sloping Mastishka Rekha toward the Moon zone traditionally reflects strong visualization, lateral thinking, and sensitivity to nuance, stories, and design.',
+      tip: 'Pair creative brainstorming with a written checklist so good ideas always reach completion.',
+    },
+    SEPARATED_START: {
+      title: 'Independent Judgment',
+      tag: 'Adaptive',
+      read: 'A clear gap between the Head and Life lines at the start traditionally marks self-reliant decision-making, curiosity, and readiness to break away from family or peer expectations when convinced.',
+      tip: 'Invite one trusted critic on high-stakes moves to catch blind spots before committing.',
+    },
+    JOINED_START: {
+      title: 'Measured & Deliberate',
+      tag: 'Balanced',
+      read: 'A Head Line joined closely with the Life Line at birth-edge traditionally signifies thoughtful caution, respect for experience, and weighing risk before leaping.',
+      tip: 'Remind yourself that calculated action builds confidence faster than waiting for 100% certainty.',
+    },
+  };
+  const headInfo = headTextMap[lines.headLine];
+  domains.push({
+    domain: 'Mind & Decision-Making',
+    title: headInfo ? headInfo.title : 'Not Marked Yet',
+    tag: lineConfidences.headLine?.level === 'FAINT' ? 'Needs Visual Check' : (headInfo?.tag ?? 'Needs Visual Check'),
+    reading: headInfo
+      ? headInfo.read + (hand?.element === 'AIR' ? ' With an Air Hand, communication and pattern recognition become especially natural.' : '')
+      : 'Select or trace your Head Line (Mastishka Rekha) to assess thinking and decision style.',
+    practicalTip: headInfo?.tip ?? 'Retake palm photo in soft side lighting to trace the central horizontal crease.',
+    signals: [
+      lines.headLine !== 'UNSET' ? `Head Line: ${lines.headLine.replaceAll('_', ' ')}` : 'Head Line unset',
+      ...(hand && hand.fingers.find((f) => f.planet === 'Mercury')
+        ? [`Mercury finger: ${hand.fingers.find((f) => f.planet === 'Mercury')!.status}`]
+        : []),
+    ],
+  });
+
+  // 2. Relationships & Emotional Style
+  const heartTextMap: Record<string, { title: string; tag: PalmDomainReading['tag']; read: string; tip: string }> = {
+    CURVED_LONG: {
+      title: 'Warm & Expressive',
+      tag: 'Strong Tendency',
+      read: 'A long, upward-curving Hriday Rekha toward the Jupiter mount traditionally signals heartfelt expression, loyalty, and wanting emotional clarity and shared ideals in close relationships.',
+      tip: 'Voice expectations early and gently so unspoken idealism does not turn into quiet disappointment.',
+    },
+    STRAIGHT_MID: {
+      title: 'Composed & Practical',
+      tag: 'Balanced',
+      read: 'A straighter Hriday Rekha ending near the middle/Saturn area traditionally reflects steady affection shown through dependable actions, consistency, and calm boundaries rather than dramatic gestures.',
+      tip: 'Offer occasional verbal reassurance — people close to you may miss care expressed purely through duty.',
+    },
+    SHORT_HIGH: {
+      title: 'Selective & Private',
+      tag: 'Adaptive',
+      read: 'A shorter or faint Hriday Rekha traditionally suggests valuing personal space and trusting slowly. Faintness on photos is also very common, so confirm directly on your palm.',
+      tip: 'Keep focus on mutual respect and gradual trust-building rather than rushing closeness.',
+    },
+  };
+  const heartInfo = heartTextMap[lines.heartLine];
+  domains.push({
+    domain: 'Relationships & Emotional Style',
+    title: heartInfo ? heartInfo.title : 'Not Marked Yet',
+    tag: lineConfidences.heartLine?.level === 'FAINT' ? 'Needs Visual Check' : (heartInfo?.tag ?? 'Needs Visual Check'),
+    reading: heartInfo
+      ? heartInfo.read + (hand?.element === 'WATER' ? ' Combined with a Water Hand, empathy and emotional attunement are heightened.' : '')
+      : 'Select or trace your Heart Line (Hriday Rekha) to evaluate emotional expression.',
+    practicalTip: heartInfo?.tip ?? 'Look at the uppermost horizontal crease under the fingers to confirm its curve.',
+    signals: [
+      lines.heartLine !== 'UNSET' ? `Heart Line: ${lines.heartLine.replaceAll('_', ' ')}` : 'Heart Line unset',
+      ...(hand ? [`Hand Element: ${hand.element}`] : []),
+    ],
+  });
+
+  // 3. Career, Duty & Direction
+  const fateTextMap: Record<string, { title: string; tag: PalmDomainReading['tag']; read: string; tip: string }> = {
+    WRIST_CLEAR: {
+      title: 'Structured Long-Term Path',
+      tag: 'Strong Tendency',
+      read: 'A clear vertical Bhagya Rekha rising from near the wrist traditionally points to consistent work ethic, early awareness of responsibility, and building credibility steadily over time.',
+      tip: 'Align long-term roles with autonomy and visible milestones so discipline feels energizing, not rigid.',
+    },
+    MOON_SIDE: {
+      title: 'Collaborative & Public-Facing',
+      tag: 'Strong Tendency',
+      read: 'A Fate Line curving upward from the outer lower palm (Moon mount) traditionally favors work involving people, travel, advisory roles, media, or cross-cultural networks.',
+      tip: 'Invest intentionally in reputation and supportive alliances — key opportunities often arrive through people.',
+    },
+    MID_START: {
+      title: 'Self-Defined Mid-Life Clarity',
+      tag: 'Adaptive',
+      read: 'A Fate Line emerging mid-palm traditionally reflects maturing career focus after exploring early options, finding strongest traction through deliberate adult choices.',
+      tip: 'Treat early pivots as skill-building assets rather than detours.',
+    },
+    FAINT_ABSENT: {
+      title: 'Flexible & Self-Directed',
+      tag: 'Adaptive',
+      read: 'A faint or absent Fate Line is completely common and neutral: traditionally it indicates freedom from a single rigid track, thriving in varied, entrepreneurial, or self-authored work.',
+      tip: 'Define your own quarterly structure so flexibility produces compounding results.',
+    },
+  };
+  const fateInfo = fateTextMap[lines.fateLine];
+  domains.push({
+    domain: 'Career, Duty & Direction',
+    title: fateInfo ? fateInfo.title : 'Not Marked Yet',
+    tag: lineConfidences.fateLine?.level === 'FAINT' ? 'Needs Visual Check' : (fateInfo?.tag ?? 'Needs Visual Check'),
+    reading: fateInfo
+      ? fateInfo.read + (domPlanet ? ` A prominent ${domPlanet} finger subtly tilts your working style toward ${domPlanet === 'Jupiter' ? 'mentorship and leadership' : domPlanet === 'Mercury' ? 'analysis, commerce, or communication' : domPlanet === 'Sun' ? 'visibility and creative craft' : 'precision and long-horizon responsibility'}.` : '')
+      : 'Select or trace your Fate Line (Bhagya Rekha) to evaluate career direction tendencies.',
+    practicalTip: fateInfo?.tip ?? 'Vertical lines in the center palm are often lighter than horizontal creases — inspect under angled light.',
+    signals: [
+      lines.fateLine !== 'UNSET' ? `Fate Line: ${lines.fateLine.replaceAll('_', ' ')}` : 'Fate Line unset',
+      ...(domPlanet ? [`Dominant Finger: ${domPlanet}`] : []),
+    ],
+  });
+
+  // 4. Vitality, Energy & Pacing (Explicitly NOT lifespan!)
+  const lifeTextMap: Record<string, { title: string; tag: PalmDomainReading['tag']; read: string; tip: string }> = {
+    WIDE_ARC: {
+      title: 'Expansive Energy & Mobility',
+      tag: 'Strong Tendency',
+      read: 'A wide, sweeping Jeevan Rekha arcing well away from the thumb traditionally describes lively stamina, curiosity for new environments, and recovery through movement. (Note: vitality & pacing style only, never lifespan.)',
+      tip: 'Schedule genuine rest days — high energy reserves make it easy to overcommit without noticing fatigue.',
+    },
+    CLOSE_ARC: {
+      title: 'Steady, Conserved Pacing',
+      tag: 'Balanced',
+      read: 'A more compact Jeevan Rekha staying closer to the thumb traditionally reflects preferring predictable routines, home comfort, and steady energy pacing over nonstop intensity. (Vitality style only, never lifespan.)',
+      tip: 'Protect sleep timing and light daily exercise to keep baseline stamina remarkably reliable.',
+    },
+    BRANCHED_FAINT: {
+      title: 'Variable / Transitional Rhythm',
+      tag: 'Needs Visual Check',
+      read: 'Faint, chained, or branched segments often reflect life transitions, shifting routines, or photo lighting limitations — never a fixed health or lifespan prediction.',
+      tip: 'For actual health decisions, always rely on medical checkups rather than palm lines.',
+    },
+  };
+  const lifeInfo = lifeTextMap[lines.lifeLine];
+  domains.push({
+    domain: 'Vitality, Energy & Pacing',
+    title: lifeInfo ? lifeInfo.title : 'Not Marked Yet',
+    tag: lineConfidences.lifeLine?.level === 'FAINT' ? 'Needs Visual Check' : (lifeInfo?.tag ?? 'Needs Visual Check'),
+    reading: lifeInfo
+      ? lifeInfo.read
+      : 'Select or trace your Life Line (Jeevan Rekha) to evaluate energy & routine style (not lifespan).',
+    practicalTip: lifeInfo?.tip ?? 'Trace the curved arc wrapping around the thumb base inside the palm.',
+    signals: [
+      lines.lifeLine !== 'UNSET' ? `Life Line: ${lines.lifeLine.replaceAll('_', ' ')}` : 'Life Line unset',
+      ...(hand ? [`Thumb/Index ratio: ${hand.thumbToIndexBaseRatio}`] : []),
+    ],
+  });
+
+  // --- Line-Pair & Element Combinations ---
+  const combinations: PalmCombinationInsight[] = [];
+  if (lines.heartLine === 'CURVED_LONG' && lines.headLine === 'LONG_STRAIGHT') {
+    combinations.push({
+      title: 'Head–Heart Counterbalance',
+      summary: 'Expressive warmth paired with structured logic lets you care deeply while still evaluating practical realities calmly.',
+    });
+  }
+  if (lines.heartLine === 'STRAIGHT_MID' && lines.headLine === 'LONG_STRAIGHT') {
+    combinations.push({
+      title: 'Double Practical Alignment',
+      summary: 'Both emotional and mental lines favor consistency and clarity — reliable under pressure, benefiting from occasional deliberate spontaneity.',
+    });
+  }
+  if (lines.headLine === 'SLOPING_MOON' && (lines.fateLine === 'MOON_SIDE' || hand?.element === 'WATER' || hand?.element === 'AIR')) {
+    combinations.push({
+      title: 'Creative Synthesis Signature',
+      summary: 'Imaginative thinking reinforced by elemental adaptability or a Moon-side Fate Line strongly supports advisory, design, communication, or entrepreneurial paths.',
+    });
+  }
+  if (lines.lifeLine === 'WIDE_ARC' && lines.headLine === 'SEPARATED_START') {
+    combinations.push({
+      title: 'Independent Explorer',
+      summary: 'Wide vitality arc plus an independent Head Line start traditionally indicates thriving on autonomy, travel, and self-started ventures.',
+    });
+  }
+  if (lines.lifeLine === 'CLOSE_ARC' && lines.fateLine === 'WRIST_CLEAR') {
+    combinations.push({
+      title: 'Steady Builder',
+      summary: 'Conserved energy pacing paired with a wrist-origin Fate Line favors compounding mastery inside a stable routine or profession.',
+    });
+  }
+  if (chart && hand) {
+    const strongest = chart.shadbala?.strongest_planet;
+    if (strongest && strongest === hand.dominantFingerPlanet) {
+      combinations.push({
+        title: `Palm × Chart Confirmation (${strongest})`,
+        summary: `Both your strongest Shadbala planet and your most prominent palm finger highlight ${strongest} — reinforcing its themes as a core strength.`,
+      });
+    }
+  }
+
+  // --- Concise Strengths & Watch-Outs ---
+  const strengths: string[] = [];
+  const watchOuts: string[] = [];
+  if (hand) {
+    if (hand.element === 'EARTH') { strengths.push('Consistent execution and practical grounding.'); watchOuts.push('Resistance to sudden changes of plan.'); }
+    if (hand.element === 'AIR') { strengths.push('Fast learning, communication, and systems clarity.'); watchOuts.push('Mental restlessness or juggling too many threads.'); }
+    if (hand.element === 'FIRE') { strengths.push('Decisive initiative and energizing leadership.'); watchOuts.push('Impatience with slow consensus or overexertion.'); }
+    if (hand.element === 'WATER') { strengths.push('High empathy, intuition, and creative depth.'); watchOuts.push('Absorbing other people’s stress without clear boundaries.'); }
+  }
+  for (const pf of prominentFingers) {
+    if (pf.planet === 'Jupiter') strengths.push('Natural mentoring, ethics, and big-picture confidence.');
+    if (pf.planet === 'Sun') strengths.push('Expressive presence and eye for craftsmanship.');
+    if (pf.planet === 'Mercury') strengths.push('Sharp articulation, negotiation, and analytical agility.');
+  }
+  for (const cf of compactFingers) {
+    if (cf.planet === 'Mercury') watchOuts.push('Double-check written details or negotiations when hurried.');
+    if (cf.planet === 'Jupiter') watchOuts.push('Own your authority visibly instead of downplaying achievements.');
+  }
+  if (lines.headLine === 'LONG_STRAIGHT') strengths.push('Clear sequential thinking under ambiguity.');
+  if (lines.headLine === 'SLOPING_MOON') strengths.push('Creative synthesis and holistic perspective.');
+  if (lines.heartLine === 'CURVED_LONG') watchOuts.push('Communicate emotional expectations openly rather than assuming.');
+  if (lines.lifeLine === 'WIDE_ARC') watchOuts.push('Schedule recovery proactively to prevent energy overcommitment.');
+  if (watchOuts.length === 0) watchOuts.push('Verify faint palm lines in soft side daylight before drawing specific conclusions.');
+  if (strengths.length === 0) strengths.push('Upload a flat palm photo to unlock finger-planet strengths alongside line readings.');
+
+  const balancedHabits = hand
+    ? ELEMENT_HABITS[hand.element]
+    : [
+        'Use palm analysis as a self-reflection prompt alongside practical habits, journaling, and real-world feedback.',
+        'For timed career, marriage, or finance decisions, rely on your Vedic birth chart Dasha/transit timing rather than palm lines alone.',
+      ];
+
+  return {
+    headline: headlineParts.join(' · '),
+    dataBasis,
+    dataBasisLabel,
+    caveat,
+    overview,
+    domains,
+    combinations,
+    strengths: strengths.slice(0, 5),
+    watchOuts: watchOuts.slice(0, 4),
+    balancedHabits,
+    disclaimer:
+      'Hastarekha (palmistry) interpretations are traditional, symbolic reflections — never medical diagnoses, lifespan predictions, or guaranteed future events. Real-world decisions, health care, and birth-chart timing take priority.',
+  };
+}
+
 // --- Lazy-loaded on-device MediaPipe instances ---
 
 type HandLandmarkerType = import('@mediapipe/tasks-vision').HandLandmarker;

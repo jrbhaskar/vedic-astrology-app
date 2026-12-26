@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Camera,
   CheckCircle2,
   Eye,
   Hand,
   Lock,
   ScanFace,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import {
   analyzeHandLandmarks,
   assessImageQuality,
   buildChartCrossCheck,
+  buildPalmInterpretation,
   getFaceLandmarker,
   getHandLandmarker,
   type ElementType,
@@ -505,6 +508,16 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
     [chart, effectiveHandForCrossCheck, faceMetrics],
   );
 
+  const palmInterpretation = useMemo(() => {
+    const confs: Partial<Record<keyof HandLineObservations, { level: 'STRONG' | 'MODERATE' | 'FAINT'; confidence: number }>> = {};
+    if (palmLineResult) {
+      for (const ln of palmLineResult.lines) {
+        confs[ln.key] = { level: ln.level, confidence: ln.confidence };
+      }
+    }
+    return buildPalmInterpretation(effectiveHandForCrossCheck, lines, confs, chart);
+  }, [effectiveHandForCrossCheck, lines, palmLineResult, chart]);
+
   return (
     <div className="section-stack">
       {/* Privacy & Honest Scope Banner */}
@@ -538,6 +551,7 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
 
       {/* PHASE A: HAND ANALYSIS */}
       {sub === 'HAND' && (
+        <>
         <div className="two-col" style={{ alignItems: 'start' }}>
           <div className="panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -801,6 +815,119 @@ export function SamudrikaTab({ chart }: SamudrikaTabProps) {
             </div>
           </div>
         </div>
+        {palmInterpretation && (
+          <div className="panel" style={{ borderLeft: '3px solid var(--accent)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <BookOpen size={17} color="var(--accent-ink)" />
+                  <h2>Full Palm Analysis Interpretation</h2>
+                </div>
+                <div style={{ fontSize: '0.94rem', fontWeight: 600, color: 'var(--ink-primary)', marginTop: 4 }}>
+                  {palmInterpretation.headline}
+                </div>
+              </div>
+              <span className="badge badge-neutral">{palmInterpretation.dataBasisLabel}</span>
+            </div>
+
+            {palmInterpretation.caveat && (
+              <div className="notice notice-warn" style={{ marginBottom: 12 }}>
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span style={{ fontSize: '0.82rem' }}>{palmInterpretation.caveat}</span>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: '0.88rem', color: 'var(--ink-secondary)', marginBottom: 14 }}>
+              {palmInterpretation.overview.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+
+            {/* 4 Life-Area Reading Cards */}
+            <div className="two-col" style={{ gap: 10, marginBottom: 14 }}>
+              {palmInterpretation.domains.map((dom) => (
+                <div key={dom.domain} className="panel-subtle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span className="stat-label">{dom.domain}</span>
+                    <span
+                      className={`badge ${
+                        dom.tag === 'Strong Tendency'
+                          ? 'badge-support'
+                          : dom.tag === 'Balanced'
+                            ? 'badge-neutral'
+                            : dom.tag === 'Adaptive'
+                              ? 'badge-accent'
+                              : 'badge-watch'
+                      }`}
+                    >
+                      {dom.tag}
+                    </span>
+                  </div>
+                  <strong style={{ fontSize: '0.92rem' }}>{dom.title}</strong>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>{dom.reading}</p>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-primary)' }}>
+                    <strong>Practical Focus:</strong> {dom.practicalTip}
+                  </div>
+                  <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    {dom.signals.join(' · ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Notable Pair / Chart Combinations */}
+            {palmInterpretation.combinations.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <Sparkles size={15} color="var(--accent-ink)" />
+                  <h3 style={{ fontSize: '0.92rem' }}>Notable Line &amp; Chart Combinations</h3>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {palmInterpretation.combinations.map((combo, i) => (
+                    <div key={i} className="panel-subtle" style={{ fontSize: '0.82rem' }}>
+                      <strong>{combo.title}:</strong> {combo.summary}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Strengths & Watch-Outs */}
+            <div className="two-col" style={{ gap: 10, marginBottom: 12 }}>
+              <div className="layer-box">
+                <div className="stat-label" style={{ marginBottom: 5 }}>Key Natural Strengths</div>
+                {palmInterpretation.strengths.map((s, i) => (
+                  <div key={i} style={{ fontSize: '0.8rem', color: 'var(--support)', display: 'flex', gap: 6, marginBottom: 3 }}>
+                    <CheckCircle2 size={13} style={{ flexShrink: 0, marginTop: 3 }} />
+                    <span>{s}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="layer-box">
+                <div className="stat-label" style={{ marginBottom: 5 }}>Mindful Watch-Outs</div>
+                {palmInterpretation.watchOuts.map((w, i) => (
+                  <div key={i} style={{ fontSize: '0.8rem', color: 'var(--moderate)', display: 'flex', gap: 6, marginBottom: 3 }}>
+                    <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 3 }} />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Balanced Elemental Habits */}
+            <div className="panel-subtle" style={{ marginBottom: 10 }}>
+              <div className="stat-label" style={{ marginBottom: 4 }}>Balanced Lifestyle &amp; Elemental Habits</div>
+              {palmInterpretation.balancedHabits.map((h, i) => (
+                <div key={i} style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginBottom: 2 }}>
+                  • {h}
+                </div>
+              ))}
+            </div>
+
+            <p style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{palmInterpretation.disclaimer}</p>
+          </div>
+        )}
+        </>
       )}
 
       {/* PHASE B: FACE GEOMETRY */}
