@@ -1,9 +1,18 @@
-"""Offline curated global & Indian city directory with historical IANA timezone resolution."""
+"""Curated global & Indian city directory backed by live worldwide Open-Meteo geocoding
+and historical IANA timezone resolution."""
 
 from __future__ import annotations
 
+import json
+import logging
+import unicodedata
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
+from functools import lru_cache
 from zoneinfo import ZoneInfo
+
+logger = logging.getLogger(__name__)
 
 # Curated high-population Indian & international cities for reliable offline geocoding.
 # Production Phase 2 loads full GeoNames cities15000 into PostgreSQL `geo_places`.
@@ -58,6 +67,24 @@ CITIES = [
     {"id": 9001001, "name": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.3778, "lon": 74.3152, "tz": "Asia/Kolkata"},
     {"id": 9001002, "name": "Poonch", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.7703, "lon": 74.0925, "tz": "Asia/Kolkata"},
     {"id": 9001003, "name": "Katra", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 32.9915, "lon": 74.9318, "tz": "Asia/Kolkata"},
+    {"id": 9001004, "name": "Nowshera", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.1536, "lon": 74.2286, "tz": "Asia/Kolkata"},
+    {"id": 9001005, "name": "Sunderbani", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.0484, "lon": 74.4885, "tz": "Asia/Kolkata"},
+    {"id": 9001006, "name": "Kalakote", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.2156, "lon": 74.4182, "tz": "Asia/Kolkata"},
+    {"id": 9001007, "name": "Thanamandi", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.5425, "lon": 74.3770, "tz": "Asia/Kolkata"},
+    {"id": 9001008, "name": "Budhal", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.3680, "lon": 74.6330, "tz": "Asia/Kolkata"},
+    {"id": 9001009, "name": "Kotranka", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.3420, "lon": 74.6400, "tz": "Asia/Kolkata"},
+    {"id": 9001010, "name": "Darhal", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.4730, "lon": 74.4260, "tz": "Asia/Kolkata"},
+    {"id": 9001011, "name": "Manjakote", "admin2": "Rajouri", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.3620, "lon": 74.2290, "tz": "Asia/Kolkata"},
+    {"id": 9001012, "name": "Udhampur", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 32.9243, "lon": 75.1357, "tz": "Asia/Kolkata"},
+    {"id": 9001013, "name": "Kathua", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 32.3865, "lon": 75.5180, "tz": "Asia/Kolkata"},
+    {"id": 9001014, "name": "Samba", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 32.5535, "lon": 75.1180, "tz": "Asia/Kolkata"},
+    {"id": 9001015, "name": "Reasi", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.0811, "lon": 74.8350, "tz": "Asia/Kolkata"},
+    {"id": 9001016, "name": "Doda", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.1450, "lon": 75.5480, "tz": "Asia/Kolkata"},
+    {"id": 9001017, "name": "Kishtwar", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.3116, "lon": 75.7662, "tz": "Asia/Kolkata"},
+    {"id": 9001018, "name": "Ramban", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.2446, "lon": 75.2429, "tz": "Asia/Kolkata"},
+    {"id": 9001019, "name": "Anantnag", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 33.7307, "lon": 75.1542, "tz": "Asia/Kolkata"},
+    {"id": 9001020, "name": "Baramulla", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 34.2090, "lon": 74.3429, "tz": "Asia/Kolkata"},
+    {"id": 9001021, "name": "Leh", "admin1": "Ladakh", "country": "India", "country_code": "IN", "lat": 34.1526, "lon": 77.5771, "tz": "Asia/Kolkata"},
     {"id": 1255634, "name": "Srinagar", "admin1": "Jammu & Kashmir", "country": "India", "country_code": "IN", "lat": 34.0837, "lon": 74.7973, "tz": "Asia/Kolkata"},
     {"id": 1270260, "name": "Gurugram", "admin1": "Haryana", "country": "India", "country_code": "IN", "lat": 28.4595, "lon": 77.0266, "tz": "Asia/Kolkata"},
     {"id": 7279746, "name": "Noida", "admin1": "Uttar Pradesh", "country": "India", "country_code": "IN", "lat": 28.5355, "lon": 77.3910, "tz": "Asia/Kolkata"},
@@ -143,29 +170,114 @@ CITIES = [
 ]
 
 
-def search_places(query: str, limit: int = 12) -> list[dict]:
-    """Fuzzy prefix/substring search over curated cities."""
-    q = (query or "").strip().lower()
-    if not q:
+def _ascii_lower(text: str) -> str:
+    norm = unicodedata.normalize("NFKD", text or "")
+    return "".join(ch for ch in norm if not unicodedata.combining(ch)).strip().lower()
+
+
+@lru_cache(maxsize=512)
+def _fetch_open_meteo_places(query_clean: str, count: int = 30) -> tuple[dict, ...]:
+    """Fetch worldwide matching settlements from Open-Meteo Geocoding API (no key required)."""
+    if len(query_clean) < 2:
+        return ()
+    url = (
+        "https://geocoding-api.open-meteo.com/v1/search"
+        f"?name={urllib.parse.quote(query_clean)}&count={count}&language=en&format=json"
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "JyotishStudio/2.8"})
+    try:
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        logger.warning("Open-Meteo geocoding failed for %r: %s", query_clean, exc)
+        return ()
+
+    out: list[dict] = []
+    for item in payload.get("results") or []:
+        lat = item.get("latitude")
+        lon = item.get("longitude")
+        tz = item.get("timezone")
+        name = item.get("name")
+        if lat is None or lon is None or not tz or not name:
+            continue
+        out.append({
+            "id": int(item.get("id", 0)),
+            "name": str(name),
+            "admin2": str(item.get("admin2") or ""),
+            "admin1": str(item.get("admin1") or ""),
+            "country": str(item.get("country") or ""),
+            "country_code": str(item.get("country_code") or ""),
+            "lat": round(float(lat), 4),
+            "lon": round(float(lon), 4),
+            "tz": str(tz),
+            "_pop": int(item.get("population") or 0),
+        })
+    return tuple(out)
+
+
+def _match_tier(city: dict, q_norm: str, q_tokens: list[str]) -> int:
+    name = _ascii_lower(city["name"])
+    admin2 = _ascii_lower(city.get("admin2", ""))
+    admin1 = _ascii_lower(city.get("admin1", ""))
+    country = _ascii_lower(city.get("country", ""))
+    haystack = f"{name} {admin2} {admin1} {country}"
+    if name == q_norm:
+        return 0
+    if name.startswith(q_norm):
+        return 1
+    if q_norm in name:
+        return 2
+    if q_norm in admin2 or q_norm in admin1 or q_norm in country:
+        return 3
+    if q_tokens and all(tok in haystack for tok in q_tokens):
+        return 3
+    return 4
+
+
+def search_places(query: str, limit: int = 15, use_remote: bool = True) -> list[dict]:
+    """Hybrid search: instant curated local directory + live worldwide Open-Meteo geocoding."""
+    raw = (query or "").strip()
+    if not raw:
         return CITIES[:limit]
 
-    scored: list[tuple[int, dict]] = []
-    for city in CITIES:
-        name = city["name"].lower()
-        admin = city["admin1"].lower()
-        country = city["country"].lower()
-        haystack = f"{name} {admin} {country}"
-        if name == q:
-            scored.append((0, city))
-        elif name.startswith(q):
-            scored.append((1, city))
-        elif q in name:
-            scored.append((2, city))
-        elif q in admin or q in country or all(tok in haystack for tok in q.split()):
-            scored.append((3, city))
+    # When user focuses/edits a pre-filled value like "Rajouri, Jammu & Kashmir, India",
+    # query the leading settlement token against both local & remote directories.
+    q_primary = raw.split(",")[0].strip()
+    q_norm = _ascii_lower(q_primary)
+    q_tokens = _ascii_lower(raw.replace(",", " ")).split()
+    if not q_norm:
+        return CITIES[:limit]
 
-    scored.sort(key=lambda item: (item[0], item[1]["name"]))
-    return [c for _, c in scored[:limit]]
+    candidates: list[tuple[tuple[int, int, int, str], dict]] = []
+    seen_coords: list[tuple[str, str, float, float]] = []
+
+    def try_add(city: dict, is_local: bool) -> None:
+        c_name = _ascii_lower(city["name"])
+        cc = city.get("country_code", "").upper()
+        lat = float(city["lat"])
+        lon = float(city["lon"])
+        for s_name, s_cc, s_lat, s_lon in seen_coords:
+            if s_name == c_name and s_cc == cc and abs(s_lat - lat) < 0.15 and abs(s_lon - lon) < 0.15:
+                return
+        tier = _match_tier(city, q_norm, q_tokens)
+        if tier >= 4 and is_local:
+            return
+        seen_coords.append((c_name, cc, lat, lon))
+        clean_city = {k: v for k, v in city.items() if not k.startswith("_")}
+        in_boost = 0 if cc == "IN" else 1
+        pop = int(city.get("_pop", 500_000 if is_local else 0))
+        candidates.append(((tier, in_boost, -pop, c_name), clean_city))
+
+    for city in CITIES:
+        try_add(city, is_local=True)
+
+    # Query worldwide geocoding whenever user types 2+ chars (returns towns, tehsils, villages globally)
+    if use_remote and len(q_norm) >= 2:
+        for city in _fetch_open_meteo_places(q_primary, count=30):
+            try_add(city, is_local=False)
+
+    candidates.sort(key=lambda item: item[0])
+    return [c for _, c in candidates[:limit]]
 
 
 def resolve_local_to_utc(birth_date: str, birth_time: str, iana_tz: str) -> dict:

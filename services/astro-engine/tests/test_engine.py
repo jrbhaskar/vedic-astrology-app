@@ -575,5 +575,38 @@ def test_rajouri_monthly_panchang_and_festivals():
     assert client.get("/health").json()["version"] == "2.8.0"
 
 
+def test_hybrid_worldwide_place_search():
+    from unittest.mock import patch
+
+    # 1. Comma-separated pre-filled query still finds Rajouri cleanly
+    res_comma = client.get("/api/v1/places/search?q=Rajouri%2C%20Jammu%20%26%20Kashmir%2C%20India")
+    assert res_comma.status_code == 200
+    assert res_comma.json()["places"][0]["name"] == "Rajouri"
+
+    # 2. Local J&K tehsils resolve immediately with India ranked first
+    for town in ("Nowshera", "Sunderbani", "Kalakote", "Thanamandi", "Udhampur"):
+        r = client.get(f"/api/v1/places/search?q={town}")
+        assert r.status_code == 200
+        places = r.json()["places"]
+        assert len(places) >= 1
+        assert places[0]["name"] == town
+        assert places[0]["country_code"] == "IN"
+
+    # 3. Remote Open-Meteo results merge cleanly and deduplicate local matches
+    fake_remote = (
+        {"id": 99901, "name": "Tirunelveli", "admin2": "Tirunelveli", "admin1": "Tamil Nadu", "country": "India", "country_code": "IN", "lat": 8.7274, "lon": 77.6838, "tz": "Asia/Kolkata", "_pop": 473000},
+        {"id": 99902, "name": "Mumbai", "admin2": "", "admin1": "Maharashtra", "country": "India", "country_code": "IN", "lat": 19.076, "lon": 72.8777, "tz": "Asia/Kolkata", "_pop": 12000000},
+    )
+    with patch("app.places._fetch_open_meteo_places", return_value=fake_remote):
+        merged = search_places("Tirunelveli", limit=10, use_remote=True)
+        assert any(p["name"] == "Tirunelveli" and p["tz"] == "Asia/Kolkata" for p in merged)
+        assert "_pop" not in merged[0]
+
+    # 4. Graceful offline fallback when remote lookup returns empty
+    with patch("app.places._fetch_open_meteo_places", return_value=()):
+        offline = search_places("Rajouri", limit=5, use_remote=True)
+        assert offline[0]["name"] == "Rajouri"
+
+
 
 

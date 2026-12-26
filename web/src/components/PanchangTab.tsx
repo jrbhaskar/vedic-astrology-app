@@ -261,7 +261,13 @@ export function PanchangTab({
   }, []);
 
   const handlePlaceSelect = (p: PlaceItem) => {
-    const label = [p.name, p.admin1, p.country].filter(Boolean).join(', ');
+    const parts = [
+      p.name,
+      p.admin2 && p.admin2.toLowerCase() !== p.name.toLowerCase() ? p.admin2 : '',
+      p.admin1 && p.admin1.toLowerCase() !== (p.admin2 || '').toLowerCase() ? p.admin1 : '',
+      p.country,
+    ].filter(Boolean);
+    const label = parts.join(', ');
     setPlaceName(label);
     setLat(p.lat);
     setLon(p.lon);

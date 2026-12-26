@@ -39,8 +39,8 @@ function authHeaders(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
 }
 
-export function searchPlaces(query: string): Promise<{ places: PlaceItem[] }> {
-  return requestJson(`/api/v1/places/search?q=${encodeURIComponent(query)}&limit=10`);
+export function searchPlaces(query: string, signal?: AbortSignal): Promise<{ places: PlaceItem[] }> {
+  return requestJson(`/api/v1/places/search?q=${encodeURIComponent(query)}&limit=15`, { signal });
 }
 
 export function fetchSystemsMeta(): Promise<SystemsMeta> {

@@ -1,6 +1,7 @@
 export interface PlaceItem {
   id: number;
   name: string;
+  admin2?: string;
   admin1: string;
   country: string;
   country_code: string;
