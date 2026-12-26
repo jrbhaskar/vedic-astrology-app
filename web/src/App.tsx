@@ -37,6 +37,7 @@ import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
 import { DrikNavBar, type AppTabKey, type NavRoute } from './components/DrikNavBar';
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
+import { HitCounterBadge } from './components/HitCounterBadge';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { NadiReportTab } from './components/NadiReportTab';
 import { PanchangTab, type PanchangNavTarget } from './components/PanchangTab';
@@ -1996,6 +1997,7 @@ export function App() {
           </div>
         </div>
       </footer>
+      <HitCounterBadge />
     </>
   );
 }

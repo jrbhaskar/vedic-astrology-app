@@ -378,3 +378,20 @@ export async function downloadQuestPdfReport(payload: BirthInput): Promise<void>
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export interface SiteHitsResult {
+  total: number | null;
+  today: number | null;
+  today_date: string;
+  source: string;
+  available: boolean;
+}
+
+export function fetchSiteHits(): Promise<SiteHitsResult> {
+  return requestJson('/api/v1/stats/hits');
+}
+
+export function recordSiteHit(): Promise<SiteHitsResult> {
+  return requestJson('/api/v1/stats/hit', { method: 'POST', body: '{}' });
+}
+

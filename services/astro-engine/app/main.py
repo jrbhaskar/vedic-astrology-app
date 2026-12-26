@@ -560,6 +560,19 @@ def btr_rectification(req: BtrRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"BTR evaluation failed: {exc}") from exc
 
 
+from .hit_counter import get_hits, record_hit
+
+
+@app.get("/api/v1/stats/hits")
+def get_site_hits() -> dict:
+    return get_hits()
+
+
+@app.post("/api/v1/stats/hit")
+def post_site_hit() -> dict:
+    return record_hit()
+
+
 # Serve built React SPA when deployed as a unified service (./static directory present)
 from pathlib import Path
 from fastapi.responses import FileResponse
