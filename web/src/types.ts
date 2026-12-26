@@ -352,6 +352,7 @@ export interface AnalysisResponse {
     master_remedies: RemedyItem[];
     gemstone_safety_audit: GemstoneAuditItem[];
   };
+  concern_answer?: ConcernAnswerData | null;
   signs: { index: number; name: string; sanskrit: string; abbr: string; lord: string }[];
 }
 
@@ -582,4 +583,53 @@ export interface BtrResult {
   top_candidates: BtrCandidate[];
   disclaimer: string;
 }
+
+export interface ConcernAnswerData {
+  question: string;
+  matched_explicitly: boolean;
+  detected_intents: string[];
+  matched_domains: {
+    domain: string;
+    label: string;
+    pressure_score: number;
+    status: string;
+    status_label: string;
+    root_planets: string[];
+    consensus: string;
+  }[];
+  headline: string;
+  direct_answer: string;
+  why_happening: {
+    friction: EvidenceItem[];
+    support: EvidenceItem[];
+  };
+  timing_shifts: {
+    date: string;
+    type: string;
+    title: string;
+    impact: string;
+  }[];
+  related_events: {
+    headline: string;
+    polarity: 'CONSTRUCTIVE' | 'MIXED' | 'CHALLENGING';
+    impact_label: string;
+    nature_tag: string;
+    confidence_score: number;
+    is_active_now: boolean;
+    window_label: string;
+    meaning: string;
+  }[];
+  remedies: {
+    planet: string;
+    title: string;
+    category: string;
+    instructions: string;
+    safety_note?: string | null;
+  }[];
+  practical_steps: string[];
+  gemstone_warnings: string[];
+  timing_caution: string | null;
+  disclaimer: string;
+}
+
 

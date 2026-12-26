@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .analyzers.calibration import EVENT_CATEGORIES, compare_ayanamsas, run_btr_rectification
+from .analyzers.concern_answer import build_concern_answer
 from .analyzers.dashas_extra import compute_ashtottari_dasha, compute_sudarshana_chakra, compute_yogini_dasha
 from .analyzers.diagnosis import run_problem_diagnosis
 from .analyzers.events import analyze_detailed_events
@@ -148,7 +149,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.2.0",
+            "engine_version": "2.4.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -173,6 +174,9 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "event_forecast": event_forecast,
         "signs": SIGNS,
     }
+    payload["concern_answer"] = build_concern_answer(
+        user_concern, diagnosis, shadbala, event_forecast
+    )
     payload["narrative"] = build_grounded_narrative(payload)
     return payload
 
@@ -184,7 +188,7 @@ def get_event_forecast(req: BirthData) -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.3.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.4.0"}
 
 
 @app.get("/api/v1/meta/systems")

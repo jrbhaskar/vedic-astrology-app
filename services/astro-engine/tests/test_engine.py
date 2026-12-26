@@ -308,3 +308,50 @@ def test_ayanamsa_diff_and_btr():
     for cand in bdata["top_candidates"]:
         assert 0.0 <= cand["score_pct"] <= 100.0
         assert len(cand["event_breakdown"]) == 3
+
+
+def test_concern_answer_routing_and_safety():
+    base = {
+        "full_name": "Concern Test",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Mumbai, India",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+        "as_of_date": "2026-12-26",
+    }
+
+    # 1. Weighted domain routing: "career delay" must rank CAREER first (not MARRIAGE)
+    r1 = client.post("/api/v1/diagnose", json={
+        **base,
+        "user_concern": "Why is there career delay and when will I get a promotion?",
+    })
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["meta"]["engine_version"] == "2.4.0"
+    ca = d1["concern_answer"]
+    assert ca is not None
+    assert ca["matched_explicitly"] is True
+    assert ca["matched_domains"][0]["domain"] == "CAREER"
+    assert "TIMING" in ca["detected_intents"]
+    assert "CAUSE" in ca["detected_intents"]
+    assert len(ca["direct_answer"]) > 30
+    assert len(ca["timing_shifts"]) >= 1
+    assert all(rem["category"] != "GEMSTONE" for rem in ca["remedies"])
+    assert len(ca["practical_steps"]) >= 1
+
+    # 2. Empty concern yields None
+    r2 = client.post("/api/v1/diagnose", json={**base, "user_concern": ""})
+    assert r2.status_code == 200
+    assert r2.json()["concern_answer"] is None
+
+    # 3. Unmatched concern falls back gracefully to highest-pressure active domains
+    r3 = client.post("/api/v1/diagnose", json={**base, "user_concern": "Feeling uncertain overall"})
+    assert r3.status_code == 200
+    ca3 = r3.json()["concern_answer"]
+    assert ca3 is not None
+    assert ca3["matched_explicitly"] is False
+    assert len(ca3["matched_domains"]) >= 1
+

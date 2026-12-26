@@ -35,6 +35,7 @@ import {
   type TrackedRemedyPlan,
 } from './firestoreService';
 import { AccountModal } from './components/AccountModal';
+import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
 import { EventsPanel } from './components/EventsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
@@ -450,10 +451,35 @@ export function App() {
             <input
               id="user-concern"
               type="text"
-              placeholder="e.g. Career delay and stress at work, marriage timing, financial pressure..."
+              placeholder="e.g. Why is there career delay? When will marriage or financial pressure improve?"
               value={form.user_concern ?? ''}
               onChange={(e) => setForm({ ...form, user_concern: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !loading) {
+                  handleAnalyze(form);
+                }
+              }}
             />
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
+              {[
+                'Career delay & promotion timing',
+                'Marriage timing & harmony',
+                'Financial & debt pressure',
+                'Mental stress & clarity',
+                'Health & recovery focus',
+                'Property, legal or visa',
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ fontSize: '0.72rem', padding: '2px 8px' }}
+                  onClick={() => setForm({ ...form, user_concern: preset })}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
@@ -602,6 +628,14 @@ export function App() {
 
       {activeTab === 'overview' && data && (
         <div className="section-stack">
+          {/* Direct Answer to Entered Problem / Question */}
+          {data.concern_answer && (
+            <ConcernAnswerPanel
+              answer={data.concern_answer}
+              onJumpToRemedies={() => setActiveTab('remedies')}
+            />
+          )}
+
           {/* Grounded Executive Narrative */}
           {data.narrative && (
             <div className="panel" style={{ borderLeft: '3px solid var(--accent)' }}>
