@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   HeartHandshake,
   Printer,
   Save,
+  ScanFace,
   ShieldAlert,
   Sparkles,
   Sun,
@@ -41,7 +42,11 @@ import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
 import { VedicChartSvg } from './components/VedicChartSvg';
 import type { AnalysisResponse, BirthInput, PlaceItem, SystemsMeta } from './types';
 
-type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'matchmaking';
+const SamudrikaTab = lazy(() =>
+  import('./components/SamudrikaTab').then((m) => ({ default: m.SamudrikaTab })),
+);
+
+type TabKey = 'overview' | 'remedies' | 'charts' | 'dasha' | 'paddhatis' | 'tools' | 'samudrika' | 'matchmaking';
 
 const DEFAULT_FORM: BirthInput = {
   full_name: 'Aarav Sharma',
@@ -561,12 +566,13 @@ export function App() {
       {/* Navigation Tabs */}
       <nav className="tabs-bar no-print" aria-label="Workspace sections">
         {[
-          { id: 'overview', label: 'Problem Analysis & Timeline', icon: Activity },
-          { id: 'remedies', label: 'Remedies (Upayas)', icon: ShieldAlert },
-          { id: 'charts', label: 'Charts, SAV & Yogas', icon: Compass },
+          { id: 'overview', label: 'Problems & Timeline', icon: Activity },
+          { id: 'remedies', label: 'Remedies', icon: ShieldAlert },
+          { id: 'charts', label: 'Charts & Yogas', icon: Compass },
           { id: 'dasha', label: 'Dasha & Gochara', icon: Calendar },
-          { id: 'paddhatis', label: 'KP · Jaimini · Nadi · SBC', icon: BookOpen },
-          { id: 'tools', label: 'Tools · BTR · Ayanamsa', icon: Sparkles },
+          { id: 'paddhatis', label: 'KP · Jaimini · Nadi', icon: BookOpen },
+          { id: 'tools', label: 'Tools · BTR', icon: Sparkles },
+          { id: 'samudrika', label: 'Hand & Face', icon: ScanFace },
           { id: 'matchmaking', label: 'Matchmaking', icon: HeartHandshake },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -585,7 +591,7 @@ export function App() {
       </nav>
 
       {/* Main Content Area */}
-      {!data && activeTab !== 'matchmaking' && (
+      {!data && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && (
         <div className="panel empty-state" style={{ marginTop: 20 }}>
           <h2>Enter birth details to generate analysis</h2>
           <p style={{ marginTop: 6 }}>
@@ -1656,6 +1662,18 @@ export function App() {
           signs={data?.signs ?? []}
           initialSub={toolsSubTab}
         />
+      )}
+
+      {activeTab === 'samudrika' && (
+        <Suspense
+          fallback={
+            <div className="panel" style={{ marginTop: 20, textAlign: 'center', color: 'var(--ink-muted)' }}>
+              Loading Hand &amp; Face analysis workspace...
+            </div>
+          }
+        >
+          <SamudrikaTab chart={data} />
+        </Suspense>
       )}
 
       {activeTab === 'matchmaking' && <MatchmakingTab />}
