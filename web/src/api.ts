@@ -4,6 +4,7 @@ import type {
   BirthInput,
   BtrEventInput,
   BtrResult,
+  ForecastsData,
   MatchmakingResult,
   MuhurtaResult,
   PlaceItem,
@@ -110,6 +111,21 @@ export function runBtrRectification(
       events,
       window_minutes: windowMinutes,
       step_minutes: stepMinutes,
+    }),
+  });
+}
+
+export function fetchPeriodicForecasts(
+  payload: BirthInput,
+  targetDate?: string,
+  targetYear?: number,
+): Promise<ForecastsData> {
+  return requestJson('/api/v1/forecasts', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...payload,
+      target_date: targetDate,
+      target_year: targetYear,
     }),
   });
 }

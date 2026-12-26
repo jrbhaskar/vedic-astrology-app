@@ -353,6 +353,7 @@ export interface AnalysisResponse {
     gemstone_safety_audit: GemstoneAuditItem[];
   };
   concern_answer?: ConcernAnswerData | null;
+  forecasts?: ForecastsData;
   signs: { index: number; name: string; sanskrit: string; abbr: string; lord: string }[];
 }
 
@@ -631,5 +632,122 @@ export interface ConcernAnswerData {
   timing_caution: string | null;
   disclaimer: string;
 }
+
+export interface DailyForecastData {
+  date: string;
+  weekday: string;
+  score: number;
+  verdict: 'FAVORABLE' | 'BALANCED' | 'WATCHFUL' | 'CAUTIOUS';
+  verdict_label: string;
+  headline: string;
+  summary: string;
+  panchang: {
+    tithi: string;
+    nakshatra: string;
+    yoga: string;
+    karana: string;
+    sunrise: string | null;
+    sunset: string | null;
+    abhijit_muhurta: string;
+    rahu_kaal: string;
+  };
+  chandrabala: { house: number; label: string; note: string; is_chandrashtama: boolean };
+  tarabala: { name: string; score: number; note: string };
+  moon_kakshya: KakshyaInfo;
+  active_dasha: {
+    mahadasha: { lord: string; start: string; end: string };
+    antardasha: { lord: string; start: string; end: string };
+    pratyantardasha: { lord: string; start: string; end: string };
+  };
+  areas: { area: string; score: number; summary: string }[];
+  focus_on: string[];
+  avoid: string[];
+  active_sky: {
+    planet: string;
+    sign: string;
+    dms: string;
+    is_retrograde: boolean;
+    house_from_moon: number;
+    house_from_lagna: number;
+    favorable_from_moon: boolean;
+  }[];
+}
+
+export interface WeeklyForecastDay {
+  date: string;
+  weekday: string;
+  score: number;
+  verdict: string;
+  verdict_label: string;
+  moon_sign: string;
+  moon_nakshatra: string;
+  moon_house_from_moon: number;
+  tarabala: string;
+  is_chandrashtama: boolean;
+  kakshya_active: boolean | null;
+  highlight: string;
+}
+
+export interface WeeklyForecastData {
+  start_date: string;
+  end_date: string;
+  average_score: number;
+  verdict: string;
+  verdict_label: string;
+  trend: 'RISING' | 'STEADY' | 'EASING';
+  trend_note: string;
+  best_day: { date: string; weekday: string; score: number };
+  cautious_day: { date: string; weekday: string; score: number };
+  summary: string;
+  shifts: { date: string; planet: string; event: string; effect: string }[];
+  days: WeeklyForecastDay[];
+}
+
+export interface YearlyForecastMonth {
+  month: number;
+  month_name: string;
+  mid_date: string;
+  score: number;
+  verdict: string;
+  verdict_label: string;
+  dasha: string;
+  jupiter: string;
+  saturn: string;
+  rahu: string;
+  double_transit_houses: string;
+  events: string[];
+  theme: string;
+}
+
+export interface YearlyForecastData {
+  year: number;
+  average_score: number;
+  verdict: string;
+  verdict_label: string;
+  headline: string;
+  summary: string;
+  best_months: { month: string; score: number }[];
+  watchful_months: { month: string; score: number }[];
+  major_shifts: { month: string; planet: string; event: string }[];
+  varshaphal: {
+    solar_return_local: string;
+    varsha_lagna: string;
+    varshesh: string;
+    muntha: { sign: string; house_in_varsha: number; lord: string; verdict: string };
+    top_yogas: { name: string; pair: string; aspect: string; orb_deg: number; effect: string }[];
+    mudda_dasha: { lord: string; days: number; start: string; end: string; is_active: boolean }[];
+  } | null;
+  months: YearlyForecastMonth[];
+}
+
+export interface ForecastsData {
+  as_of_date: string;
+  year: number;
+  daily: DailyForecastData;
+  weekly: WeeklyForecastData;
+  yearly: YearlyForecastData;
+  disclaimer: string;
+}
+
 
 

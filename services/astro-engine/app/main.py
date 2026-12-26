@@ -14,6 +14,7 @@ from .analyzers.concern_answer import build_concern_answer
 from .analyzers.dashas_extra import compute_ashtottari_dasha, compute_sudarshana_chakra, compute_yogini_dasha
 from .analyzers.diagnosis import run_problem_diagnosis
 from .analyzers.events import analyze_detailed_events
+from .analyzers.forecasts import build_all_forecasts
 from .analyzers.matchmaking import compute_ashta_koota
 from .analyzers.muhurta import scan_muhurta_dates
 from .analyzers.nadi import analyze_bnn
@@ -99,6 +100,11 @@ class BtrRequest(BirthData):
     step_minutes: int = Field(default=1, ge=1, le=5)
 
 
+class ForecastsRequest(BirthData):
+    target_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    target_year: int | None = Field(default=None, ge=1900, le=2100)
+
+
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
     try:
         eph = compute_full_ephemeris(
@@ -146,10 +152,11 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
     event_forecast = analyze_detailed_events(
         eph, parashari, shadbala, extra_dashas, jaimini, kp, diagnosis
     )
+    forecasts = build_all_forecasts(eph, parashari)
 
     payload = {
         "meta": {
-            "engine_version": "2.4.0",
+            "engine_version": "2.5.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -172,6 +179,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
         "vakya_comparison": vakya_comparison,
         "diagnosis": diagnosis,
         "event_forecast": event_forecast,
+        "forecasts": forecasts,
         "signs": SIGNS,
     }
     payload["concern_answer"] = build_concern_answer(
@@ -186,9 +194,31 @@ def get_event_forecast(req: BirthData) -> dict:
     return _build_full_analysis(req)["event_forecast"]
 
 
+@app.post("/api/v1/forecasts")
+def get_periodic_forecasts(req: ForecastsRequest) -> dict:
+    try:
+        eph = compute_full_ephemeris(
+            birth_date=req.birth_date,
+            birth_time=req.birth_time,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            ayanamsa=req.ayanamsa,
+            node_type=req.node_type,
+            house_system=req.house_system,
+            as_of_date=req.target_date or req.as_of_date,
+        )
+        parashari = analyze_parashari(eph["natal"])
+        return build_all_forecasts(
+            eph, parashari, target_date_str=req.target_date, target_year=req.target_year
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Forecast calculation failed: {exc}") from exc
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.4.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.5.0"}
 
 
 @app.get("/api/v1/meta/systems")

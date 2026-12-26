@@ -37,6 +37,7 @@ import {
 import { AccountModal } from './components/AccountModal';
 import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
 import { EventsPanel } from './components/EventsPanel';
+import { ForecastsPanel } from './components/ForecastsPanel';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { PlaceAutocomplete } from './components/PlaceAutocomplete';
 import { ToolsTab, type ToolsSubTab } from './components/ToolsTab';
@@ -650,6 +651,9 @@ export function App() {
               </div>
             </div>
           )}
+
+          {/* Daily, Weekly & Yearly Predictions */}
+          {data.forecasts && <ForecastsPanel initialData={data.forecasts} form={form} />}
 
           {/* Quick Context Alert */}
           {(data.diagnosis.gochara.sade_sati.active || data.diagnosis.gochara.dhaiya) && (

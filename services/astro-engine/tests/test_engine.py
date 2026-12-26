@@ -330,7 +330,7 @@ def test_concern_answer_routing_and_safety():
     })
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["meta"]["engine_version"] == "2.4.0"
+    assert d1["meta"]["engine_version"] == "2.5.0"
     ca = d1["concern_answer"]
     assert ca is not None
     assert ca["matched_explicitly"] is True
@@ -354,4 +354,55 @@ def test_concern_answer_routing_and_safety():
     assert ca3 is not None
     assert ca3["matched_explicitly"] is False
     assert len(ca3["matched_domains"]) >= 1
+
+
+def test_daily_weekly_yearly_forecasts():
+    payload = {
+        "full_name": "Forecast Test",
+        "birth_date": "1992-08-14",
+        "birth_time": "07:35",
+        "place_name": "Mumbai, India",
+        "latitude": 19.0760,
+        "longitude": 72.8777,
+        "iana_timezone": "Asia/Kolkata",
+        "ayanamsa": "LAHIRI",
+        "target_date": "2026-12-26",
+        "target_year": 2027,
+    }
+    resp = client.post("/api/v1/forecasts", json=payload)
+    assert resp.status_code == 200
+    fc = resp.json()
+
+    assert fc["as_of_date"] == "2026-12-26"
+    assert fc["year"] == 2027
+
+    # Daily checks
+    daily = fc["daily"]
+    assert 20 <= daily["score"] <= 92
+    assert len(daily["areas"]) == 4
+    assert len(daily["active_sky"]) == 7
+    assert "tithi" in daily["panchang"]
+    assert "abhijit_muhurta" in daily["panchang"]
+    assert "rahu_kaal" in daily["panchang"]
+
+    # Weekly checks
+    weekly = fc["weekly"]
+    assert len(weekly["days"]) == 7
+    assert weekly["best_day"]["score"] >= weekly["cautious_day"]["score"]
+    assert weekly["trend"] in ("RISING", "STEADY", "EASING")
+
+    # Yearly checks
+    yearly = fc["yearly"]
+    assert yearly["year"] == 2027
+    assert len(yearly["months"]) == 12
+    assert len(yearly["best_months"]) == 3
+    assert len(yearly["watchful_months"]) == 2
+    assert yearly["varshaphal"] is not None
+    assert "muntha" in yearly["varshaphal"]
+
+    # Embedded inside /api/v1/diagnose too
+    diag = client.post("/api/v1/diagnose", json={**payload, "as_of_date": "2026-12-26"})
+    assert diag.status_code == 200
+    assert "forecasts" in diag.json()
+
 
