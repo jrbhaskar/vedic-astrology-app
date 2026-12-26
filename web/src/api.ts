@@ -153,6 +153,7 @@ export function fetchMonthlyPanchang(params: {
   longitude: number;
   iana_timezone: string;
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  tradition?: string;
 }): Promise<MonthlyPanchangData> {
   return requestJson('/api/v1/panchang/month', {
     method: 'POST',
@@ -166,6 +167,7 @@ export function fetchAnnualFestivals(params: {
   longitude: number;
   iana_timezone: string;
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  tradition?: string;
 }): Promise<AnnualFestivalsData> {
   return requestJson('/api/v1/panchang/festivals', {
     method: 'POST',

@@ -841,10 +841,23 @@ export interface FullPanchangData {
   reference_note: string;
 }
 
+export interface TraditionInfo {
+  id: string;
+  label: string;
+  short_label: string;
+  region: string;
+  calendar_system: string;
+}
+
 export interface PanchangTag {
   title: string;
   category: 'MAJOR' | 'EKADASHI' | 'PRADOSHAM' | 'CHATURTHI' | 'PURNIMA_AMAVASYA' | 'SANKRANTI' | 'VRAT';
   detail: string;
+  traditions?: string[];
+  tradition_labels?: string[];
+  smarta_date?: string;
+  vaishnava_date?: string;
+  is_vaishnava_shifted?: boolean;
 }
 
 export interface MonthlyPanchangDay {
@@ -882,6 +895,8 @@ export interface MonthlyPanchangData {
   longitude: number;
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
   method_label: string;
+  selected_tradition: string;
+  traditions: TraditionInfo[];
   samvat: { shaka_samvat: number; vikram_samvat: number; samvatsara: string };
   amanta_months: string[];
   purnimanta_months: string[];
@@ -899,6 +914,11 @@ export interface FestivalEntry {
   amanta_month: string;
   purnimanta_month: string;
   sunrise: string;
+  traditions: string[];
+  tradition_labels: string[];
+  smarta_date?: string;
+  vaishnava_date?: string;
+  is_vaishnava_shifted?: boolean;
 }
 
 export interface AnnualFestivalsData {
@@ -908,6 +928,8 @@ export interface AnnualFestivalsData {
   longitude: number;
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
   method_label: string;
+  selected_tradition: string;
+  traditions: TraditionInfo[];
   counts: {
     major_festivals: number;
     ekadashi: number;
@@ -916,6 +938,9 @@ export interface AnnualFestivalsData {
     purnima_amavasya: number;
     sankranti: number;
   };
+  counts_by_tradition: Record<string, number>;
+  total_major_all_traditions: number;
+  vaishnava_shifts: number;
   major_festivals: FestivalEntry[];
   ekadashi: FestivalEntry[];
   pradosham: FestivalEntry[];

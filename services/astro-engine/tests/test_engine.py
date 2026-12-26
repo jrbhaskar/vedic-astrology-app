@@ -330,7 +330,7 @@ def test_concern_answer_routing_and_safety():
     })
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["meta"]["engine_version"] == "2.7.0"
+    assert d1["meta"]["engine_version"] == "2.8.0"
     ca = d1["concern_answer"]
     assert ca is not None
     assert ca["matched_explicitly"] is True
@@ -526,12 +526,41 @@ def test_rajouri_monthly_panchang_and_festivals():
     assert fd["counts"]["ekadashi"] == 24
     assert fd["counts"]["sankranti"] == 12
     assert fd["counts"]["major_festivals"] >= 28
-    diwali = next(f for f in fd["major_festivals"] if "Diwali (Lakshmi Puja)" in f["title"])
+    diwali = next(f for f in fd["major_festivals"] if "Diwali / Kali Puja" in f["title"])
     assert diwali["date"] == "2027-10-29"
     assert diwali["purnimanta_month"] == "Kartika"
     assert any("Lohri" in f["title"] for f in fd["major_festivals"])
     assert any("Makara Sankranti" in f["title"] for f in fd["major_festivals"])
     assert any("Sharad Navratri Begins" in f["title"] for f in fd["major_festivals"])
+    # All 10 traditions present and Thrissur Pooram fires once
+    assert len(fd["traditions"]) == 10
+    assert fd["selected_tradition"] == "ALL"
+    titles = [f["title"] for f in fd["major_festivals"]]
+    assert any("Herath" in t for t in titles)
+    assert any("Zyeath Atham" in t for t in titles)
+    assert any("Telugu Hanuman Jayanti" in t for t in titles)
+    assert any("Varalakshmi Vratam" in t for t in titles)
+    assert any("Thaipusam" in t for t in titles)
+    assert any("Onam" in t for t in titles)
+    assert any("Mahavir Janma Kalyanak" in t for t in titles)
+    assert any("Durga Puja" in t for t in titles)
+    assert any("Guru Gobind Singh" in t for t in titles)
+    assert sum(1 for t in titles if t == "Thrissur Pooram") == 1
+    assert any(e.get("is_vaishnava_shifted") for e in fd["ekadashi"])
+
+    # Filtering to a single tradition returns only matching festivals
+    tamil = client.post("/api/v1/panchang/festivals", json={
+        "year": 2027,
+        "latitude": raj["lat"],
+        "longitude": raj["lon"],
+        "iana_timezone": raj["tz"],
+        "method": "DRIK_GANITA",
+        "tradition": "TAMIL",
+    }).json()
+    assert tamil["selected_tradition"] == "TAMIL"
+    assert all("TAMIL" in f["traditions"] for f in tamil["major_festivals"])
+    assert any("Thaipusam" in f["title"] for f in tamil["major_festivals"])
+    assert not any("Herath" in f["title"] for f in tamil["major_festivals"])
 
     fest_ss = client.post("/api/v1/panchang/festivals", json={
         "year": 2027,
@@ -543,7 +572,7 @@ def test_rajouri_monthly_panchang_and_festivals():
     assert fest_ss.status_code == 200
     assert fest_ss.json()["counts"]["ekadashi"] == 24
     assert fest_ss.json()["counts"]["sankranti"] == 12
-    assert client.get("/health").json()["version"] == "2.7.0"
+    assert client.get("/health").json()["version"] == "2.8.0"
 
 
 

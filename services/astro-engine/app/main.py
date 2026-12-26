@@ -122,6 +122,7 @@ class MonthlyPanchangRequest(BaseModel):
     longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     iana_timezone: str = Field(default="Asia/Kolkata")
     method: str = Field(default="SURYA_SIDDHANTA")
+    tradition: str = Field(default="ALL")
 
 
 class FestivalsRequest(BaseModel):
@@ -130,6 +131,7 @@ class FestivalsRequest(BaseModel):
     longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     iana_timezone: str = Field(default="Asia/Kolkata")
     method: str = Field(default="SURYA_SIDDHANTA")
+    tradition: str = Field(default="ALL")
 
 
 def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_domain: str = "ALL") -> dict:
@@ -183,7 +185,7 @@ def _build_full_analysis(req: BirthData, user_concern: str | None = None, life_d
 
     payload = {
         "meta": {
-            "engine_version": "2.7.0",
+            "engine_version": "2.8.0",
             "ephemeris": "Swiss Ephemeris (pyswisseph / Moshier)",
             "full_name": req.full_name,
             "place_name": req.place_name,
@@ -267,6 +269,7 @@ def get_monthly_panchang(req: MonthlyPanchangRequest) -> dict:
             lon=req.longitude,
             iana_tz=req.iana_timezone,
             method=req.method,
+            tradition=req.tradition,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Monthly panchang calculation failed: {exc}") from exc
@@ -281,6 +284,7 @@ def get_annual_festivals(req: FestivalsRequest) -> dict:
             lon=req.longitude,
             iana_tz=req.iana_timezone,
             method=req.method,
+            tradition=req.tradition,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Annual festivals calculation failed: {exc}") from exc
@@ -288,7 +292,7 @@ def get_annual_festivals(req: FestivalsRequest) -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "astro-engine", "version": "2.7.0"}
+    return {"status": "ok", "service": "astro-engine", "version": "2.8.0"}
 
 
 @app.get("/api/v1/meta/systems")

@@ -131,6 +131,7 @@ export function PanchangTab({
   const [calMonth, setCalMonth] = useState(initMonth);
   const [festYear, setFestYear] = useState(initYear);
   const [festFilter, setFestFilter] = useState<FestivalFilter>('ALL');
+  const [tradition, setTradition] = useState<string>('ALL');
 
   const [method, setMethod] = useState<'SURYA_SIDDHANTA' | 'DRIK_GANITA'>('SURYA_SIDDHANTA');
   const [placeName, setPlaceName] = useState(defaultPlace);
@@ -179,6 +180,7 @@ export function PanchangTab({
     nextLat = lat,
     nextLon = lon,
     nextTz = tz,
+    nextTradition = tradition,
   ) => {
     setLoading(true);
     setError(null);
@@ -190,6 +192,7 @@ export function PanchangTab({
         longitude: nextLon,
         iana_timezone: nextTz,
         method: nextMethod,
+        tradition: nextTradition,
       });
       setMonthlyData(res);
     } catch (e) {
@@ -205,6 +208,7 @@ export function PanchangTab({
     nextLat = lat,
     nextLon = lon,
     nextTz = tz,
+    nextTradition = tradition,
   ) => {
     setLoading(true);
     setError(null);
@@ -215,6 +219,7 @@ export function PanchangTab({
         longitude: nextLon,
         iana_timezone: nextTz,
         method: nextMethod,
+        tradition: nextTradition,
       });
       setFestData(res);
     } catch (e) {
@@ -230,13 +235,23 @@ export function PanchangTab({
     nextLat = lat,
     nextLon = lon,
     nextTz = tz,
+    nextTradition = tradition,
   ) => {
     if (targetMode === 'DAILY') {
       loadDaily(dateStr, nextMethod, nextLat, nextLon, nextTz);
     } else if (targetMode === 'MONTHLY') {
-      loadMonthly(calYear, calMonth, nextMethod, nextLat, nextLon, nextTz);
+      loadMonthly(calYear, calMonth, nextMethod, nextLat, nextLon, nextTz, nextTradition);
     } else {
-      loadFestivals(festYear, nextMethod, nextLat, nextLon, nextTz);
+      loadFestivals(festYear, nextMethod, nextLat, nextLon, nextTz, nextTradition);
+    }
+  };
+
+  const handleTraditionChange = (nextTrad: string) => {
+    setTradition(nextTrad);
+    if (viewMode === 'MONTHLY') {
+      loadMonthly(calYear, calMonth, method, lat, lon, tz, nextTrad);
+    } else if (viewMode === 'FESTIVALS') {
+      loadFestivals(festYear, method, lat, lon, tz, nextTrad);
     }
   };
 
@@ -985,6 +1000,34 @@ export function PanchangTab({
             </div>
           </div>
 
+          {monthlyData.traditions?.length > 0 && (
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', fontWeight: 600 }}>Tradition:</span>
+              <button
+                type="button"
+                className={`btn btn-sm ${tradition === 'ALL' ? 'btn-primary' : ''}`}
+                style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                disabled={loading}
+                onClick={() => handleTraditionChange('ALL')}
+              >
+                All Traditions
+              </button>
+              {monthlyData.traditions.map((tr) => (
+                <button
+                  key={tr.id}
+                  type="button"
+                  className={`btn btn-sm ${tradition === tr.id ? 'btn-primary' : ''}`}
+                  style={{ padding: '2px 8px', fontSize: '0.72rem' }}
+                  disabled={loading}
+                  title={`${tr.label} — ${tr.region} (${tr.calendar_system})`}
+                  onClick={() => handleTraditionChange(tr.id)}
+                >
+                  {tr.short_label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div style={{ overflowX: 'auto' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(126px, 1fr))', gap: 6, minWidth: 890 }}>
               {WEEKDAY_HEADERS.map((wd) => (
@@ -1101,6 +1144,47 @@ export function PanchangTab({
             </div>
           </div>
 
+          {festData.traditions?.length > 0 && (
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)', fontWeight: 600 }}>Tradition:</span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${tradition === 'ALL' ? 'btn-primary' : ''}`}
+                  style={{ padding: '2px 8px', fontSize: '0.73rem' }}
+                  disabled={loading}
+                  onClick={() => handleTraditionChange('ALL')}
+                >
+                  All Traditions ({festData.total_major_all_traditions})
+                </button>
+                {festData.traditions.map((tr) => {
+                  const cnt = festData.counts_by_tradition?.[tr.id];
+                  return (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      className={`btn btn-sm ${tradition === tr.id ? 'btn-primary' : ''}`}
+                      style={{ padding: '2px 8px', fontSize: '0.73rem' }}
+                      disabled={loading}
+                      title={`${tr.label} — ${tr.region} (${tr.calendar_system})`}
+                      onClick={() => handleTraditionChange(tr.id)}
+                    >
+                      {tr.short_label}{typeof cnt === 'number' ? ` (${cnt})` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+              {tradition !== 'ALL' && (() => {
+                const info = festData.traditions.find((x) => x.id === tradition);
+                return info ? (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-secondary)', marginTop: 5 }}>
+                    <strong>{info.label}</strong> — {info.region} · <em>{info.calendar_system}</em>
+                  </div>
+                ) : null;
+              })()}
+            </div>
+          )}
+
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
             {([
               { id: 'ALL', label: `All (${Object.values(festData.counts).reduce((a, b) => a + b, 0)})` },
@@ -1128,7 +1212,7 @@ export function PanchangTab({
                 <tr>
                   <th>Date</th>
                   <th>Category</th>
-                  <th>Festival / Vrat</th>
+                  <th>Festival / Vrat &amp; Traditions</th>
                   <th>{trUi('purnimanta', 'Purnimanta', lang)} / {trUi('amanta', 'Amanta', lang)}</th>
                   <th>{trUi('tithi', 'Tithi', lang)} &amp; {trUi('nakshatra', 'Nakshatra', lang)}</th>
                   <th>{trUi('sunrise', 'Sunrise', lang)}</th>
@@ -1162,7 +1246,26 @@ export function PanchangTab({
                     </td>
                     <td>
                       <strong>{entry.title}</strong>
+                      {entry.is_vaishnava_shifted && entry.vaishnava_date && (
+                        <span
+                          className="badge badge-watch"
+                          style={{ marginLeft: 6, fontSize: '0.64rem', verticalAlign: 'middle' }}
+                        >
+                          Vaishnava / ISKCON: {entry.vaishnava_date}
+                        </span>
+                      )}
                       {entry.detail && <div style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>{entry.detail}</div>}
+                      {entry.tradition_labels?.length > 0 && (
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                          {entry.tradition_labels.length >= 8 ? (
+                            <span className="badge badge-neutral" style={{ fontSize: '0.62rem' }}>Pan-India ({entry.tradition_labels.length} traditions)</span>
+                          ) : (
+                            entry.tradition_labels.map((tl) => (
+                              <span key={tl} className="badge badge-neutral" style={{ fontSize: '0.62rem' }}>{tl}</span>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td style={{ fontSize: '0.78rem' }}>
                       <div>{trMonth(entry.purnimanta_month, lang)}</div>
