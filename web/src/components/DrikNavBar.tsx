@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Lock, Menu, X } from 'lucide-react';
 import type { PanchangLang } from '../panchangLabels';
 import type { ToolsSubTab } from './ToolsTab';
+import type { MuhuratSubKey } from './MuhuratTab';
+import type { VratOrHeritageKey } from './VratAndHeritageTab';
 
 export type AppTabKey =
   | 'home'
   | 'panchang'
+  | 'muhurat'
+  | 'vrats'
   | 'calculators'
   | 'nadi_report'
   | 'overview'
@@ -26,6 +30,8 @@ export interface NavRoute {
   panchangMethod?: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
   panchangLang?: PanchangLang;
   panchangCity?: { placeName: string; lat: number; lon: number; tz: string };
+  muhuratSub?: MuhuratSubKey;
+  vratSub?: VratOrHeritageKey;
   calcSub?: 'RASHIFAL' | 'SKY' | 'NUMEROLOGY' | 'BABY_GHATI' | 'DUAL';
   toolsSub?: ToolsSubTab;
 }
@@ -33,6 +39,7 @@ export interface NavRoute {
 interface MenuItem {
   label: string;
   badge?: string;
+  section?: string;
   route: NavRoute;
 }
 
@@ -101,36 +108,69 @@ export const DRIK_MENUS: MenuGroup[] = [
   {
     id: 'muhurat',
     label: 'Muhurat',
-    activeTabs: ['tools'],
+    activeTabs: ['muhurat'],
+    wide: true,
     items: [
-      { label: 'Choghadiya (Day & Night)', route: { tab: 'panchang', panchangView: 'DAILY', panchangTable: 'CHOGHADIYA' } },
-      { label: 'Gowri Panchangam', route: { tab: 'panchang', panchangView: 'DAILY', panchangTable: 'GOWRI' } },
-      { label: '24 Shubha Horas', route: { tab: 'panchang', panchangView: 'DAILY', panchangTable: 'HORA' } },
-      { label: 'Udaya Lagna Table', route: { tab: 'panchang', panchangView: 'DAILY', panchangTable: 'LAGNA' } },
-      { label: 'Muhurta Finder (Dates)', badge: 'Tool', route: { tab: 'tools', toolsSub: 'MUHURTA' } },
-      { label: 'Varshaphal (Solar Return)', route: { tab: 'tools', toolsSub: 'VARSHAPHAL' } },
+      { label: 'Choghadiya', route: { tab: 'muhurat', muhuratSub: 'CHOGHADIYA' } },
+      { label: 'Shubha Hora', route: { tab: 'muhurat', muhuratSub: 'HORA' } },
+      { label: 'Vivah Muhurat', route: { tab: 'muhurat', muhuratSub: 'VIVAH' } },
+      { label: 'Griha Pravesh', route: { tab: 'muhurat', muhuratSub: 'GRIHA_PRAVESH' } },
+      { label: 'Property Purchase', route: { tab: 'muhurat', muhuratSub: 'PROPERTY' } },
+      { label: 'Vehicle Purchase', route: { tab: 'muhurat', muhuratSub: 'VEHICLE' } },
+      { label: 'Lagna Table', route: { tab: 'muhurat', muhuratSub: 'LAGNA' } },
+      { label: 'Gowri Panchangam', route: { tab: 'muhurat', muhuratSub: 'GOWRI' } },
+      { label: 'Jain Pachchakkhan', route: { tab: 'muhurat', muhuratSub: 'JAIN_PACHCHAKKHAN' } },
+      { label: 'Rahu Kala', route: { tab: 'muhurat', muhuratSub: 'RAHU_KALA' } },
+      { label: 'Auspicious Yoga', route: { tab: 'muhurat', muhuratSub: 'AUSPICIOUS_YOGA' } },
+      { label: 'Panchaka Rahita', route: { tab: 'muhurat', muhuratSub: 'PANCHAKA_RAHITA' } },
+      { label: 'Abhijit Muhurat', route: { tab: 'muhurat', muhuratSub: 'ABHIJIT' } },
+      { label: 'Do Ghati Muhurat', route: { tab: 'muhurat', muhuratSub: 'DO_GHATI' } },
+      { label: 'Shubha Dates', route: { tab: 'muhurat', muhuratSub: 'SHUBHA_DATES' } },
     ],
   },
   {
     id: 'festivals',
     label: 'Vrat & Festivals',
-    activeTabs: [],
+    activeTabs: ['vrats'],
     wide: true,
     items: [
-      { label: 'All Festivals (10 Traditions)', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'ALL' } },
-      { label: 'Major Festivals', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'MAJOR' } },
-      { label: 'Ekadashi (Smarta & Vaishnava)', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'EKADASHI' } },
-      { label: 'Pradosham Dates', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'PRADOSHAM' } },
-      { label: 'Sankashti & Vinayaka Chaturthi', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'CHATURTHI' } },
-      { label: 'Purnima & Amavasya Dates', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'PURNIMA_AMAVASYA' } },
-      { label: 'Sankranti Calendar (12)', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'SANKRANTI' } },
-      { label: 'Sikh & Jain Observances', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'SIKH', panchangFestFilter: 'MAJOR' } },
+      { label: 'Sankashti Chaturthi', section: 'Vrat & Upavas', route: { tab: 'vrats', vratSub: 'SANKASHTI' } },
+      { label: 'Ekadashi Dates', route: { tab: 'vrats', vratSub: 'EKADASHI' } },
+      { label: 'Dwadashi Dates', route: { tab: 'vrats', vratSub: 'DWADASHI' } },
+      { label: 'Purnima Dates', route: { tab: 'vrats', vratSub: 'PURNIMA' } },
+      { label: 'Amavasya Dates', route: { tab: 'vrats', vratSub: 'AMAVASYA' } },
+      { label: 'Ganesha Chaturthi', route: { tab: 'vrats', vratSub: 'GANESHA_CHATURTHI' } },
+      { label: 'Chandra Darshan', route: { tab: 'vrats', vratSub: 'CHANDRA_DARSHAN' } },
+      { label: 'Pradosham Dates', route: { tab: 'vrats', vratSub: 'PRADOSHAM' } },
+      { label: 'Sankranti Dates', route: { tab: 'vrats', vratSub: 'SANKRANTI' } },
+      { label: 'Satyanarayana Puja', route: { tab: 'vrats', vratSub: 'SATYANARAYANA' } },
+      { label: 'Masik Shivaratri', route: { tab: 'vrats', vratSub: 'MASIK_SHIVARATRI' } },
+      { label: 'Masik Durgashtami', route: { tab: 'vrats', vratSub: 'DURGASHTAMI' } },
+      { label: 'Masik Kalashtami', route: { tab: 'vrats', vratSub: 'KALASHTAMI' } },
+      { label: 'Skanda Sashti', route: { tab: 'vrats', vratSub: 'SKANDA_SASHTI' } },
+      { label: 'Karthigai Dates', route: { tab: 'vrats', vratSub: 'KARTHIGAI' } },
+      { label: 'Shraddha Dates', route: { tab: 'vrats', vratSub: 'SHRADDHA' } },
+      { label: 'Janmashtami Dates', route: { tab: 'vrats', vratSub: 'JANMASHTAMI' } },
+      { label: 'ISKCON Ekadashi', route: { tab: 'vrats', vratSub: 'ISKCON_EKADASHI' } },
+      { label: 'Vrat Katha', route: { tab: 'vrats', vratSub: 'VRAT_KATHA' } },
+      { label: 'Top 10 Festivals', section: 'Festivals & Heritage', route: { tab: 'vrats', vratSub: 'TOP_10' } },
+      { label: 'Hindu Festivals', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'ALL' } },
+      { label: 'Tamil Festivals', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'TAMIL', panchangFestFilter: 'ALL' } },
+      { label: 'Malayalam Festivals', route: { tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'MALAYALAM', panchangFestFilter: 'ALL' } },
+      { label: 'Sankranti Festivals', route: { tab: 'vrats', vratSub: 'SANKRANTI' } },
+      { label: 'Dashavatara', route: { tab: 'vrats', vratSub: 'DASHAVATARA' } },
+      { label: 'Navdurga', route: { tab: 'vrats', vratSub: 'NAVDURGA' } },
+      { label: 'Puja Vidhi', route: { tab: 'vrats', vratSub: 'PUJA_VIDHI' } },
+      { label: 'Hindu Deities', route: { tab: 'vrats', vratSub: 'HINDU_DEITIES' } },
+      { label: 'Regional Deities', route: { tab: 'vrats', vratSub: 'REGIONAL_DEITIES' } },
+      { label: 'Gurus and Saints', route: { tab: 'vrats', vratSub: 'GURUS_SAINTS' } },
+      { label: 'Hindu Pilgrim Places', route: { tab: 'vrats', vratSub: 'PILGRIM_PLACES' } },
     ],
   },
   {
     id: 'jyotish',
     label: 'Jyotish',
-    activeTabs: ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'samudrika', 'matchmaking'],
+    activeTabs: ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'samudrika', 'matchmaking', 'tools'],
     wide: true,
     items: [
       { label: 'Problems & Relief Timeline', route: { tab: 'overview' } },
@@ -142,6 +182,8 @@ export const DRIK_MENUS: MenuGroup[] = [
       { label: 'KP · Jaimini · Lal Kitab · Nadi', route: { tab: 'paddhatis' } },
       { label: 'KP 249 Prashnavali', route: { tab: 'tools', toolsSub: 'PRASHNA' } },
       { label: 'Birth-Time Rectification (BTR)', route: { tab: 'tools', toolsSub: 'BTR' } },
+      { label: 'Varshaphal (Solar Return)', route: { tab: 'tools', toolsSub: 'VARSHAPHAL' } },
+      { label: 'Personal Muhurta Finder', route: { tab: 'tools', toolsSub: 'MUHURTA' } },
       { label: 'Hand & Face (Samudrika)', badge: 'AI', route: { tab: 'samudrika' } },
     ],
   },
@@ -181,6 +223,7 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const hoverOpenedRef = useRef<{ id: string; at: number } | null>(null);
 
   useEffect(() => {
     const closeOutside = (e: MouseEvent) => {
@@ -194,6 +237,7 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
 
   const handleSelect = (route: NavRoute, menuId?: string) => {
     onNavigate(route, menuId);
+    hoverOpenedRef.current = null;
     setOpenMenuId(null);
     setMobileOpen(false);
   };
@@ -222,8 +266,15 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
               <li
                 key={group.id}
                 className="dp-nav-item"
-                onMouseEnter={() => group.items && setOpenMenuId(group.id)}
-                onMouseLeave={() => setOpenMenuId(null)}
+                onMouseEnter={() => {
+                  if (!group.items) return;
+                  hoverOpenedRef.current = { id: group.id, at: Date.now() };
+                  setOpenMenuId(group.id);
+                }}
+                onMouseLeave={() => {
+                  hoverOpenedRef.current = null;
+                  setOpenMenuId(null);
+                }}
               >
                 <button
                   type="button"
@@ -233,7 +284,16 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
                   onClick={() => {
                     if (group.directRoute) {
                       handleSelect(group.directRoute, group.id);
+                    } else if (
+                      isOpen &&
+                      hoverOpenedRef.current?.id === group.id &&
+                      Date.now() - hoverOpenedRef.current.at < 350
+                    ) {
+                      // Click immediately followed hover: pin it open instead of closing it
+                      hoverOpenedRef.current = null;
+                      setOpenMenuId(group.id);
                     } else {
+                      hoverOpenedRef.current = null;
                       setOpenMenuId(isOpen ? null : group.id);
                     }
                   }}
@@ -245,24 +305,35 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
 
                 {group.items && isOpen && (
                   <div className={`dp-dropdown ${group.wide ? 'dp-dropdown-wide' : ''}`} role="menu">
-                    <div className="dp-dropdown-group-label">
-                      {group.label}{locked ? ' · Sign in required' : ''}
-                    </div>
-                    {group.items.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        role="menuitem"
-                        className="dp-dropdown-link"
-                        onClick={() => handleSelect(item.route, group.id)}
-                      >
-                        <span>{item.label}</span>
-                        {item.badge && (
-                          <span className="badge badge-accent" style={{ fontSize: '0.62rem', padding: '1px 5px' }}>
-                            {item.badge}
-                          </span>
+                    {!group.items[0]?.section && (
+                      <div className="dp-dropdown-group-label">
+                        {group.label}{locked ? ' · Sign in required' : ''}
+                      </div>
+                    )}
+                    {group.items.map((item, idx) => (
+                      <div key={`${item.label}-${idx}`} style={{ display: 'contents' }}>
+                        {item.section && (
+                          <div
+                            className="dp-dropdown-group-label"
+                            style={idx > 0 ? { marginTop: 8 } : undefined}
+                          >
+                            {item.section}
+                          </div>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="dp-dropdown-link"
+                          onClick={() => handleSelect(item.route, group.id)}
+                        >
+                          <span>{item.label}</span>
+                          {item.badge && (
+                            <span className="badge badge-accent" style={{ fontSize: '0.62rem', padding: '1px 5px' }}>
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -286,16 +357,31 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
           <div key={group.id} className="dp-mobile-group">
             <div className="dp-mobile-group-title">{group.label}</div>
             <div className="dp-mobile-links">
-              {group.items!.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className="dp-dropdown-link"
-                  style={{ fontSize: '0.78rem', padding: '5px 8px' }}
-                  onClick={() => handleSelect(item.route, group.id)}
-                >
-                  {item.label}
-                </button>
+              {group.items!.map((item, idx) => (
+                <div key={`${item.label}-${idx}`} style={{ display: 'contents' }}>
+                  {item.section && (
+                    <div
+                      style={{
+                        gridColumn: '1 / -1',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        color: 'var(--kumkum)',
+                        padding: '6px 8px 2px',
+                      }}
+                    >
+                      {item.section}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="dp-dropdown-link"
+                    style={{ fontSize: '0.78rem', padding: '5px 8px' }}
+                    onClick={() => handleSelect(item.route, group.id)}
+                  >
+                    {item.label}
+                  </button>
+                </div>
               ))}
             </div>
           </div>

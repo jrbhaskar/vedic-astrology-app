@@ -573,6 +573,74 @@ def post_site_hit() -> dict:
     return record_hit()
 
 
+from .analyzers.muhurat_suite import compute_daily_muhurat_suite, compute_shubha_dates
+
+
+class MuhuratDailyRequest(BaseModel):
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    latitude: float = Field(default=33.3778, ge=-90.0, le=90.0)
+    longitude: float = Field(default=74.3152, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
+class MuhuratShubhaRequest(BaseModel):
+    category: str = Field(default="ALL")
+    start_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    days: int = Field(default=45, ge=7, le=90)
+    latitude: float = Field(default=33.3778, ge=-90.0, le=90.0)
+    longitude: float = Field(default=74.3152, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
+@app.post("/api/v1/muhurat/daily")
+def muhurat_daily(req: MuhuratDailyRequest) -> dict:
+    try:
+        return compute_daily_muhurat_suite(
+            target_date=req.date,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Muhurat calculation failed: {exc}") from exc
+
+
+@app.post("/api/v1/muhurat/shubha-dates")
+def muhurat_shubha_dates(req: MuhuratShubhaRequest) -> dict:
+    try:
+        return compute_shubha_dates(
+            category=req.category,
+            start_date=req.start_date,
+            days=req.days,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Shubha dates scan failed: {exc}") from exc
+
+
+from .analyzers.vrat_dates import compute_annual_vrats
+
+
+@app.post("/api/v1/vrats/annual")
+def vrats_annual(req: FestivalsRequest) -> dict:
+    try:
+        return compute_annual_vrats(
+            year=req.year,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Annual vrats calculation failed: {exc}") from exc
+
+
 # Serve built React SPA when deployed as a unified service (./static directory present)
 from pathlib import Path
 from fastapi.responses import FileResponse

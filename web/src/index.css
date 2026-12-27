@@ -1053,6 +1053,8 @@ p {
 
 .dp-nav-item {
   position: relative;
+  padding-bottom: 8px;
+  margin-bottom: -8px;
 }
 
 .dp-nav-trigger {
@@ -1086,9 +1088,12 @@ p {
 
 .dp-dropdown {
   position: absolute;
-  top: calc(100% + 8px);
+  top: 100%;
   left: 0;
   min-width: 245px;
+  max-width: calc(100vw - 24px);
+  max-height: 72vh;
+  overflow-y: auto;
   background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 0;
@@ -1098,7 +1103,7 @@ p {
 }
 
 .dp-dropdown-wide {
-  min-width: 400px;
+  min-width: 430px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 8px;

@@ -395,3 +395,132 @@ export function recordSiteHit(): Promise<SiteHitsResult> {
   return requestJson('/api/v1/stats/hit', { method: 'POST', body: '{}' });
 }
 
+export interface MuhuratDailyResult {
+  date: string;
+  timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  method_label: string;
+  panchang: import('./types').FullPanchangData;
+  do_ghati: {
+    day: { index: number; name: string; quality: string; range: string; note: string }[];
+    night: { index: number; name: string; quality: string; range: string; note: string }[];
+  };
+  panchaka_rahita: {
+    formula: string;
+    monthly_panchak_active: boolean;
+    monthly_panchak_note: string;
+    slots: { lagna: string; range: string; remainder: number; status: string; quality: string; note: string }[];
+  };
+  jain_pachchakkhan: {
+    sunrise: string;
+    sunset: string;
+    timings: { name: string; hindi: string; time: string; rule: string }[];
+    note: string;
+  };
+  auspicious_yogas_today: { name: string; nature: string; rule: string }[];
+  auspicious_yogas_next_30d: { date: string; weekday: string; nakshatra: string; tithi: string; name: string; nature: string; rule: string }[];
+  week_timings: {
+    date: string;
+    weekday: string;
+    sunrise: string;
+    sunset: string;
+    abhijit: string;
+    abhijit_caution: boolean;
+    rahu: string;
+    yama: string;
+    gulika: string;
+  }[];
+}
+
+export interface ShubhaDatesResult {
+  category: string;
+  category_label: string;
+  method: string;
+  method_label: string;
+  start_date: string;
+  days_scanned: number;
+  recommended_count: number;
+  top_dates: {
+    date: string;
+    weekday: string;
+    score: number;
+    verdict: string;
+    tithi: string;
+    paksha: string;
+    nakshatra: string;
+    yoga: string;
+    special_yogas: string[];
+    abhijit: string;
+    rahu: string;
+    flags: string[];
+  }[];
+  all_dates: ShubhaDatesResult['top_dates'];
+  note: string;
+}
+
+export interface AnnualVratsResult {
+  year: number;
+  timezone: string;
+  method: string;
+  method_label: string;
+  categories: { id: string; label: string }[];
+  counts: Record<string, number>;
+  items: Record<
+    string,
+    {
+      date: string;
+      weekday: string;
+      title: string;
+      detail: string;
+      tithi: string;
+      nakshatra: string;
+      amanta_month: string;
+      purnimanta_month: string;
+      sunrise: string;
+      badge?: string;
+    }[]
+  >;
+}
+
+export function fetchMuhuratDaily(payload: {
+  date: string;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<MuhuratDailyResult> {
+  return requestJson('/api/v1/muhurat/daily', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchShubhaDates(payload: {
+  category: string;
+  start_date: string;
+  days: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<ShubhaDatesResult> {
+  return requestJson('/api/v1/muhurat/shubha-dates', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAnnualVrats(payload: {
+  year: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<AnnualVratsResult> {
+  return requestJson('/api/v1/vrats/annual', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+
