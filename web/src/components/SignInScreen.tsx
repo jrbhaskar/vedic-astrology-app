@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Lock, LogIn } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, LogIn } from 'lucide-react';
 import { getStandaloneUrl, isEmbeddedPreview, signInWithGoogle } from '../firebase';
 
 interface SignInScreenProps {
@@ -63,21 +63,19 @@ export function SignInScreen({ requestedFeature, onBackToPanchang, onSignedIn }:
 
         <div style={{ padding: '22px 24px 26px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <div
+            <img
+              src="/logo.png"
+              alt="Spanchang"
+              width={48}
+              height={48}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 0,
-                border: '2px solid var(--ink)',
-                background: 'var(--kumkum-tint)',
-                color: 'var(--kumkum)',
-                display: 'grid',
-                placeItems: 'center',
+                width: 48,
+                height: 48,
+                objectFit: 'contain',
                 flexShrink: 0,
+                display: 'block',
               }}
-            >
-              <Lock size={20} />
-            </div>
+            />
             <div>
               <h2 style={{ fontSize: '1.38rem', lineHeight: 1.15 }}>
                 {requestedFeature

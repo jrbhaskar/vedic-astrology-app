@@ -10,7 +10,6 @@ import {
   Save,
   ShieldAlert,
   Sparkles,
-  Sun,
   User,
 } from 'lucide-react';
 import {
@@ -489,7 +488,13 @@ export function App() {
             aria-label="Go to Almanac Home"
           >
             <div className="dp-emblem" aria-hidden="true">
-              <Sun size={22} />
+              <img
+                src="/logo.png"
+                alt=""
+                width={42}
+                height={42}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
             </div>
             <div>
               <div className="dp-brand-title">Spanchang</div>

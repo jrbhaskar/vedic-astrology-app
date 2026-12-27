@@ -904,15 +904,15 @@ p {
 }
 
 .dp-emblem {
-  width: 36px;
-  height: 36px;
-  border-radius: 7px;
-  background: var(--kumkum);
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: transparent;
   display: grid;
   place-items: center;
-  color: var(--paper);
-  box-shadow: 0 1px 0 rgba(36, 19, 16, 0.25);
   flex-shrink: 0;
+  overflow: hidden;
+  filter: drop-shadow(0 1px 1px rgba(36, 19, 16, 0.25));
 }
 
 .dp-brand-title {
