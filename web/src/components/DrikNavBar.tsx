@@ -217,7 +217,7 @@ export function DrikNavBar({ activeTab, activeMenuId, isSignedIn = false, onNavi
               ? activeMenuId === group.id
               : group.activeTabs.includes(activeTab);
             const isOpen = openMenuId === group.id;
-            const locked = !isSignedIn && group.id !== 'home' && group.id !== 'panchang';
+            const locked = !isSignedIn && group.id === 'jyotish';
             return (
               <li
                 key={group.id}

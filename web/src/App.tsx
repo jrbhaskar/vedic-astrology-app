@@ -38,6 +38,7 @@ import { DrikNavBar, type AppTabKey, type NavRoute } from './components/DrikNavB
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
 import { HitCounterBadge } from './components/HitCounterBadge';
+import { LegalPages, type LegalPageKey } from './components/LegalPages';
 import { MatchmakingTab } from './components/MatchmakingTab';
 import { NadiReportTab } from './components/NadiReportTab';
 import { PanchangTab, type PanchangNavTarget } from './components/PanchangTab';
@@ -130,16 +131,39 @@ function inferMenuId(route: NavRoute): string {
   return 'jyotish';
 }
 
+const LEGAL_PATH_MAP: Record<string, LegalPageKey> = {
+  '/about': 'about',
+  '/guide': 'guide',
+  '/privacy-policy': 'privacy',
+  '/privacy': 'privacy',
+  '/terms': 'terms',
+  '/disclaimer': 'disclaimer',
+  '/contact': 'contact',
+};
+
+const LEGAL_KEY_TO_PATH: Record<LegalPageKey, string> = {
+  about: '/about',
+  guide: '/guide',
+  privacy: '/privacy-policy',
+  terms: '/terms',
+  disclaimer: '/disclaimer',
+  contact: '/contact',
+};
+
 function isPublicNavRoute(route: NavRoute, menuId: string): boolean {
-  if (route.tab === 'home') return true;
-  if (route.tab === 'panchang' && menuId === 'panchang') return true;
+  if (route.tab === 'home' || route.tab === 'panchang' || route.tab === 'calculators') {
+    return true;
+  }
+  if (menuId === 'calendars' || menuId === 'festivals' || menuId === 'planets') {
+    return true;
+  }
   return false;
 }
 
 function describeNavRoute(route: NavRoute, menuId: string): string {
   if (menuId === 'calendars') return 'Calendars';
   if (menuId === 'festivals') return 'Vrat & Festivals';
-  if (menuId === 'muhurat') return 'Muhurat & Choghadiya Tools';
+  if (menuId === 'muhurat') return 'Muhurat & Varshaphal Tools';
   if (menuId === 'planets') return 'Planets, Eclipses & Rashifal';
   if (menuId === 'calculators') return 'Calculators & Numerology';
   if (route.tab === 'nadi_report') return 'Bhrigu Nandi Nadi Report';
@@ -153,11 +177,27 @@ function describeNavRoute(route: NavRoute, menuId: string): string {
   return 'Jyotish & Astrology Workspace';
 }
 
+function routeToPath(route: NavRoute): string | null {
+  if (route.tab === 'home') return '/';
+  if (route.tab === 'panchang') {
+    if (route.panchangView === 'FESTIVALS') return '/festivals';
+    if (route.panchangView === 'MONTHLY') return '/calendars';
+    return '/panchang';
+  }
+  if (route.tab === 'calculators') {
+    if (route.calcSub === 'SKY') return '/sky';
+    if (route.calcSub === 'RASHIFAL') return '/rashifal';
+    return '/calculators';
+  }
+  return null;
+}
+
 export function App() {
   const [form, setForm] = useState<BirthInput>(DEFAULT_FORM);
   const [showCustomCoords, setShowCustomCoords] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [activeMenuId, setActiveMenuId] = useState<string>('home');
+  const [legalPage, setLegalPage] = useState<LegalPageKey | null>(null);
   const [showSignIn, setShowSignIn] = useState(false);
   const [pendingNav, setPendingNav] = useState<{ route: NavRoute; menuId: string; label: string } | null>(null);
   const [homeCity, setHomeCity] = useState({
@@ -184,9 +224,20 @@ export function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  const applyNavRoute = (route: NavRoute, menuId: string) => {
+  const navigateLegalPage = (page: LegalPageKey, push = true) => {
+    setShowSignIn(false);
+    setPendingNav(null);
+    setLegalPage(page);
+    if (push && window.location.pathname !== LEGAL_KEY_TO_PATH[page]) {
+      window.history.pushState({}, '', LEGAL_KEY_TO_PATH[page]);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const applyNavRoute = (route: NavRoute, menuId: string, push = true) => {
     const nextNonce = navNonce + 1;
     setNavNonce(nextNonce);
+    setLegalPage(null);
     setShowSignIn(false);
     setPendingNav(null);
     setActiveTab(route.tab);
@@ -210,12 +261,17 @@ export function App() {
     } else if (route.tab === 'tools' && route.toolsSub) {
       setToolsSubTab(route.toolsSub);
     }
+    const targetPath = routeToPath(route);
+    if (push && targetPath && window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavRoute = (route: NavRoute, menuId?: string) => {
     const resolvedMenu = menuId ?? inferMenuId(route);
     if (!auth.currentUser && !isPublicNavRoute(route, resolvedMenu)) {
+      setLegalPage(null);
       setPendingNav({
         route,
         menuId: resolvedMenu,
@@ -228,6 +284,37 @@ export function App() {
     }
     applyNavRoute(route, resolvedMenu);
   };
+
+  // Sync direct URLs & browser back/forward for SEO & legal pages
+  useEffect(() => {
+    const syncFromPath = () => {
+      const p = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (p in LEGAL_PATH_MAP) {
+        navigateLegalPage(LEGAL_PATH_MAP[p], false);
+      } else if (p === '/panchang') {
+        applyNavRoute({ tab: 'panchang', panchangView: 'DAILY' }, 'panchang', false);
+      } else if (p === '/calendars') {
+        applyNavRoute({ tab: 'panchang', panchangView: 'MONTHLY', panchangTradition: 'ALL' }, 'calendars', false);
+      } else if (p === '/festivals') {
+        applyNavRoute({ tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'ALL' }, 'festivals', false);
+      } else if (p === '/sky') {
+        applyNavRoute({ tab: 'calculators', calcSub: 'SKY' }, 'planets', false);
+      } else if (p === '/rashifal') {
+        applyNavRoute({ tab: 'calculators', calcSub: 'RASHIFAL' }, 'planets', false);
+      } else if (p === '/calculators') {
+        applyNavRoute({ tab: 'calculators', calcSub: 'NUMEROLOGY' }, 'calculators', false);
+      } else if (p === '/') {
+        setLegalPage(null);
+        setShowSignIn(false);
+        setActiveTab('home');
+        setActiveMenuId('home');
+      }
+    };
+    syncFromPath();
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -260,8 +347,8 @@ export function App() {
         setSavedProfiles([]);
         setRemedyPlans([]);
         setMatchHistory([]);
-        setActiveTab((prev) => (prev === 'home' || prev === 'panchang' ? prev : 'home'));
-        setActiveMenuId((prev) => (prev === 'home' || prev === 'panchang' ? prev : 'home'));
+        setActiveTab((prev) => (prev === 'home' || prev === 'panchang' || prev === 'calculators' ? prev : 'home'));
+        setActiveMenuId((prev) => (prev === 'home' || prev === 'panchang' || prev === 'calendars' || prev === 'festivals' || prev === 'planets' || prev === 'calculators' ? prev : 'home'));
         return;
       }
 
@@ -374,7 +461,7 @@ export function App() {
     ? (activeMdNode.antardashas?.[selectedAdIndex] ?? null)
     : null;
 
-  const showBirthIntake = !showSignIn && Boolean(fbUser) && ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'tools'].includes(activeTab);
+  const showBirthIntake = !showSignIn && !legalPage && Boolean(fbUser) && ['overview', 'nadi_report', 'remedies', 'charts', 'dasha', 'paddhatis', 'tools'].includes(activeTab);
   const headerTime = (() => {
     try {
       return new Intl.DateTimeFormat('en-IN', { timeZone: homeCity.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(clockNow);
@@ -776,7 +863,13 @@ export function App() {
       )}
 
       {/* Main Content Area */}
-      {showSignIn ? (
+      {legalPage ? (
+        <LegalPages
+          page={legalPage}
+          onBackHome={() => applyNavRoute({ tab: 'home' }, 'home')}
+          onNavigatePage={(p) => navigateLegalPage(p)}
+        />
+      ) : showSignIn ? (
         <SignInScreen
           requestedFeature={pendingNav?.label}
           onBackToPanchang={() => {
@@ -1990,6 +2083,48 @@ export function App() {
               <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'BABY_GHATI' })}>Baby Name Syllables (108)</button>
               <button type="button" onClick={() => handleNavRoute({ tab: 'calculators', calcSub: 'DUAL' })}>Vedic vs Western &amp; Returns</button>
             </div>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '8px 16px',
+              paddingBottom: 10,
+              borderTop: '1px solid rgba(36, 19, 16, 0.2)',
+              paddingTop: 10,
+              fontSize: '0.8rem',
+              fontWeight: 700,
+            }}
+          >
+            {(
+              [
+                ['about', 'About Us'],
+                ['guide', 'Panchang Guide'],
+                ['privacy', 'Privacy Policy'],
+                ['terms', 'Terms of Service'],
+                ['disclaimer', 'Disclaimer'],
+                ['contact', 'Contact'],
+              ] as Array<[LegalPageKey, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => navigateLegalPage(key)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  fontWeight: 700,
+                  fontSize: '0.79rem',
+                  cursor: 'pointer',
+                  padding: 0,
+                  textDecoration: 'underline',
+                  textUnderlineOffset: 3,
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           <div className="dp-footer-bottom">
             <span>© {new Date().getFullYear()} Spanchang (spanchang.com) · Vedic Panchang &amp; Multi-Paddhati Jyotish (Swiss Ephemeris &amp; Classical Surya Siddhanta)</span>

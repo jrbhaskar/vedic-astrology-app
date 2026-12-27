@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { fetchAnnualFestivals, fetchDailyRashifal, fetchFullPanchang, fetchLiveSky } from '../api';
 import type { AnnualFestivalsData, DailyRashifalResult, FullPanchangData, LiveSkyResult, PanchangSlot } from '../types';
+import { AdSlot } from './AdSlot';
 import type { NavRoute } from './DrikNavBar';
 
 interface AlmanacHomeProps {
@@ -792,6 +793,8 @@ export function AlmanacHome({
           );
         })}
       </div>
+
+      <AdSlot slotId={(import.meta.env.VITE_ADSENSE_HOME_SLOT as string | undefined) ?? ''} format="horizontal" />
     </div>
   );
 }

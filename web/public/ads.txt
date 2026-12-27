@@ -1,0 +1,4 @@
+# Spanchang (spanchang.com) ads.txt
+# Once Google AdSense approves your account, replace the example line below
+# (and remove the leading #) with your real Publisher ID from AdSense:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
