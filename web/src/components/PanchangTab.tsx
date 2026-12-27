@@ -475,9 +475,9 @@ export function PanchangTab({
         </div>
 
         {/* Location + Date/Month/Year Controls */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1.3fr) auto', gap: 10, alignItems: 'end' }}>
-          <div className="field">
-            <label htmlFor="panchang-place">
+        <div className="panchang-controls-grid">
+          <div className="field" style={{ minWidth: 0 }}>
+            <label htmlFor="panchang-place" style={{ overflowWrap: 'anywhere' }}>
               Location ({placeName} · {lat.toFixed(4)}°N, {lon.toFixed(4)}°E · {tz})
             </label>
             <PlaceAutocomplete
@@ -489,7 +489,7 @@ export function PanchangTab({
           </div>
 
           {viewMode === 'DAILY' && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="panchang-date-row">
               <button
                 type="button"
                 className="btn btn-sm"
@@ -512,7 +512,7 @@ export function PanchangTab({
                     loadDaily(e.target.value, method);
                   }
                 }}
-                style={{ width: 148 }}
+                className="panchang-date-input"
                 aria-label="Panchang date"
               />
               <button
@@ -691,7 +691,7 @@ export function PanchangTab({
                   <strong>Kaliyuga:</strong> {dailyData.epoch.kaliyuga_year} (Ahargana {dailyData.epoch.kali_ahargana_days.toLocaleString()})
                 </div>
               </div>
-              <div style={{ textAlign: 'right', fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+              <div className="panchang-epoch-meta">
                 <div><strong>Raja / Mantri:</strong> {dailyData.epoch.raja_of_year} / {dailyData.epoch.mantri_of_year}</div>
                 <div><strong>Ritu (Vedic / Drik):</strong> {dailyData.epoch.vedic_ritu.split(' (')[0]} / {dailyData.epoch.drik_ritu.split(' (')[0]}</div>
                 <div><strong>Ayana:</strong> {dailyData.epoch.vedic_ayana} (Drik: {dailyData.epoch.drik_ayana})</div>
