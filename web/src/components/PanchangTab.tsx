@@ -67,10 +67,10 @@ interface CityPreset {
 }
 
 const CITY_PRESETS: CityPreset[] = [
+  { label: 'New Delhi', placeName: 'New Delhi, Delhi, India', lat: 28.6139, lon: 77.2090, tz: 'Asia/Kolkata' },
   { label: 'Rajouri, J&K', placeName: 'Rajouri, Jammu & Kashmir, India', lat: 33.3778, lon: 74.3152, tz: 'Asia/Kolkata' },
   { label: 'Jammu', placeName: 'Jammu, Jammu & Kashmir, India', lat: 32.7266, lon: 74.8570, tz: 'Asia/Kolkata' },
   { label: 'Katra', placeName: 'Katra, Jammu & Kashmir, India', lat: 32.9915, lon: 74.9318, tz: 'Asia/Kolkata' },
-  { label: 'New Delhi', placeName: 'New Delhi, Delhi, India', lat: 28.6139, lon: 77.2090, tz: 'Asia/Kolkata' },
   { label: 'Hyderabad', placeName: 'Hyderabad, Telangana, India', lat: 17.3850, lon: 78.4867, tz: 'Asia/Kolkata' },
   { label: 'Mumbai', placeName: 'Mumbai, Maharashtra, India', lat: 19.0760, lon: 72.8777, tz: 'Asia/Kolkata' },
   { label: 'Chennai', placeName: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707, tz: 'Asia/Kolkata' },
@@ -127,9 +127,9 @@ function tagBadgeStyle(category: PanchangTag['category']): React.CSSProperties {
 }
 
 export function PanchangTab({
-  defaultPlace = 'Rajouri, Jammu & Kashmir, India',
-  defaultLat = 33.3778,
-  defaultLon = 74.3152,
+  defaultPlace = 'New Delhi, Delhi, India',
+  defaultLat = 28.6139,
+  defaultLon = 77.209,
   defaultTz = 'Asia/Kolkata',
   navTarget,
 }: PanchangTabProps) {

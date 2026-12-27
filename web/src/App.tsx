@@ -211,9 +211,9 @@ export function App() {
   const [showSignIn, setShowSignIn] = useState(false);
   const [pendingNav, setPendingNav] = useState<{ route: NavRoute; menuId: string; label: string } | null>(null);
   const [homeCity, setHomeCity] = useState({
-    placeName: 'Rajouri, Jammu & Kashmir, India',
-    lat: 33.3778,
-    lon: 74.3152,
+    placeName: 'New Delhi, Delhi, India',
+    lat: 28.6139,
+    lon: 77.209,
     tz: 'Asia/Kolkata',
   });
   const [navNonce, setNavNonce] = useState(0);

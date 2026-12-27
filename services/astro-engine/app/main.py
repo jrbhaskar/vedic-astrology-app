@@ -578,8 +578,8 @@ from .analyzers.muhurat_suite import compute_daily_muhurat_suite, compute_shubha
 
 class MuhuratDailyRequest(BaseModel):
     date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
-    latitude: float = Field(default=33.3778, ge=-90.0, le=90.0)
-    longitude: float = Field(default=74.3152, ge=-180.0, le=180.0)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     iana_timezone: str = Field(default="Asia/Kolkata")
     method: str = Field(default="SURYA_SIDDHANTA")
 
@@ -588,8 +588,8 @@ class MuhuratShubhaRequest(BaseModel):
     category: str = Field(default="ALL")
     start_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     days: int = Field(default=45, ge=7, le=90)
-    latitude: float = Field(default=33.3778, ge=-90.0, le=90.0)
-    longitude: float = Field(default=74.3152, ge=-180.0, le=180.0)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     iana_timezone: str = Field(default="Asia/Kolkata")
     method: str = Field(default="SURYA_SIDDHANTA")
 

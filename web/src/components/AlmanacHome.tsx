@@ -28,8 +28,8 @@ interface AlmanacHomeProps {
 }
 
 const QUICK_CITIES = [
-  { label: 'Rajouri', placeName: 'Rajouri, Jammu & Kashmir, India', lat: 33.3778, lon: 74.3152, tz: 'Asia/Kolkata' },
   { label: 'New Delhi', placeName: 'New Delhi, Delhi, India', lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' },
+  { label: 'Rajouri', placeName: 'Rajouri, Jammu & Kashmir, India', lat: 33.3778, lon: 74.3152, tz: 'Asia/Kolkata' },
   { label: 'Jammu', placeName: 'Jammu, Jammu & Kashmir, India', lat: 32.7266, lon: 74.857, tz: 'Asia/Kolkata' },
   { label: 'Hyderabad', placeName: 'Hyderabad, Telangana, India', lat: 17.385, lon: 78.4867, tz: 'Asia/Kolkata' },
   { label: 'Mumbai', placeName: 'Mumbai, Maharashtra, India', lat: 19.076, lon: 72.8777, tz: 'Asia/Kolkata' },
