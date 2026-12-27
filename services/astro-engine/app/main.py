@@ -592,6 +592,13 @@ class MuhuratShubhaRequest(BaseModel):
     longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
     iana_timezone: str = Field(default="Asia/Kolkata")
     method: str = Field(default="SURYA_SIDDHANTA")
+    specific_dates: list[str] | None = None
+    person1_nakshatra: int | None = Field(default=None, ge=0, le=26)
+    person1_rashi: int | None = Field(default=None, ge=0, le=11)
+    person1_label: str | None = None
+    person2_nakshatra: int | None = Field(default=None, ge=0, le=26)
+    person2_rashi: int | None = Field(default=None, ge=0, le=11)
+    person2_label: str | None = None
 
 
 @app.post("/api/v1/muhurat/daily")
@@ -611,6 +618,12 @@ def muhurat_daily(req: MuhuratDailyRequest) -> dict:
 @app.post("/api/v1/muhurat/shubha-dates")
 def muhurat_shubha_dates(req: MuhuratShubhaRequest) -> dict:
     try:
+        import re
+        cleaned_dates: list[str] | None = None
+        if req.specific_dates:
+            cleaned_dates = [d.strip() for d in req.specific_dates if re.match(r"^\d{4}-\d{2}-\d{2}$", d.strip())]
+            if not cleaned_dates:
+                cleaned_dates = None
         return compute_shubha_dates(
             category=req.category,
             start_date=req.start_date,
@@ -619,6 +632,13 @@ def muhurat_shubha_dates(req: MuhuratShubhaRequest) -> dict:
             lon=req.longitude,
             iana_tz=req.iana_timezone,
             method=req.method,
+            specific_dates=cleaned_dates,
+            person1_nakshatra=req.person1_nakshatra,
+            person1_rashi=req.person1_rashi,
+            person1_label=req.person1_label,
+            person2_nakshatra=req.person2_nakshatra,
+            person2_rashi=req.person2_rashi,
+            person2_label=req.person2_label,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Shubha dates scan failed: {exc}") from exc

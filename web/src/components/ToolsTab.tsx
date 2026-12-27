@@ -223,7 +223,9 @@ export function ToolsTab({ form, chartStyle, signs, initialSub, navNonce }: Tool
                   <select id="muh-event" value={eventType} onChange={(e) => setEventType(e.target.value)}>
                     <option value="GENERAL">General</option>
                     <option value="BUSINESS">Business Launch</option>
-                    <option value="MARRIAGE">Marriage</option>
+                    <option value="MARRIAGE">Marriage (Vivah)</option>
+                    <option value="GRIHA_PRAVESH">Griha Pravesh</option>
+                    <option value="UPANAYAN">Upanayanam</option>
                     <option value="PROPERTY">Property / Home</option>
                     <option value="TRAVEL">Travel</option>
                   </select>

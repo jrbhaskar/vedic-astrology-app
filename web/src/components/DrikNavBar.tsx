@@ -115,6 +115,7 @@ export const DRIK_MENUS: MenuGroup[] = [
       { label: 'Shubha Hora', route: { tab: 'muhurat', muhuratSub: 'HORA' } },
       { label: 'Vivah Muhurat', route: { tab: 'muhurat', muhuratSub: 'VIVAH' } },
       { label: 'Griha Pravesh', route: { tab: 'muhurat', muhuratSub: 'GRIHA_PRAVESH' } },
+      { label: 'Upanayanam', route: { tab: 'muhurat', muhuratSub: 'UPANAYAN' } },
       { label: 'Property Purchase', route: { tab: 'muhurat', muhuratSub: 'PROPERTY' } },
       { label: 'Vehicle Purchase', route: { tab: 'muhurat', muhuratSub: 'VEHICLE' } },
       { label: 'Lagna Table', route: { tab: 'muhurat', muhuratSub: 'LAGNA' } },

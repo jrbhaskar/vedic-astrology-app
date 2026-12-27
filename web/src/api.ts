@@ -432,9 +432,25 @@ export interface MuhuratDailyResult {
   }[];
 }
 
+export interface PersonBalaEval {
+  label: string;
+  janma_nakshatra: string | null;
+  janma_rashi: string | null;
+  tarabala: { index: number; name: string; quality: string; score: number; note: string } | null;
+  chandrabala: { house: number; quality: string } | null;
+  guru_bala: { house: number; quality: string } | null;
+  ravi_bala: { house: number; quality: string } | null;
+  score_delta: number;
+  verdict: 'GOOD' | 'NEUTRAL' | 'CAUTION' | 'AVOID';
+  flags: string[];
+}
+
 export interface ShubhaDatesResult {
   category: string;
   category_label: string;
+  person_mode?: 'DAMPATI_BOTH' | 'DAMPATI_OPTIONAL' | 'SINGLE_BOY';
+  mode?: 'RANGE' | 'SPECIFIC_DATES';
+  personal_active?: boolean;
   method: string;
   method_label: string;
   start_date: string;
@@ -448,10 +464,18 @@ export interface ShubhaDatesResult {
     tithi: string;
     paksha: string;
     nakshatra: string;
+    moon_rashi?: string;
+    sun_rashi?: string;
+    ayana?: string;
+    kharmas?: boolean;
+    guru_asta?: boolean;
+    shukra_asta?: boolean;
     yoga: string;
     special_yogas: string[];
     abhijit: string;
     rahu: string;
+    person1?: PersonBalaEval | null;
+    person2?: PersonBalaEval | null;
     flags: string[];
   }[];
   all_dates: ShubhaDatesResult['top_dates'];
@@ -503,6 +527,13 @@ export function fetchShubhaDates(payload: {
   longitude: number;
   iana_timezone: string;
   method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  specific_dates?: string[];
+  person1_nakshatra?: number | null;
+  person1_rashi?: number | null;
+  person1_label?: string;
+  person2_nakshatra?: number | null;
+  person2_rashi?: number | null;
+  person2_label?: string;
 }): Promise<ShubhaDatesResult> {
   return requestJson('/api/v1/muhurat/shubha-dates', {
     method: 'POST',
