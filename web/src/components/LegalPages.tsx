@@ -195,7 +195,17 @@ export function LegalPages({ page, onBackHome, onNavigatePage }: LegalPagesProps
                 </p>
               </div>
               <div style={SECTION_STYLE}>
-                <h3 style={H3_STYLE}>3. Advertising &amp; Google AdSense cookies</h3>
+                <h3 style={H3_STYLE}>3. Google Analytics</h3>
+                <p style={P_STYLE}>
+                  We use <strong>Google Analytics</strong> to understand how Spanchang is used, such as which pages are visited, roughly where visitors are and what kind of device or browser they use. Google Analytics uses cookies and sends this usage data to Google. You can opt out with the{' '}
+                  <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--kumkum)', fontWeight: 700 }}>
+                    Google Analytics opt-out browser add-on
+                  </a>{' '}
+                  or by blocking cookies in your browser.
+                </p>
+              </div>
+              <div style={SECTION_STYLE}>
+                <h3 style={H3_STYLE}>4. Advertising &amp; Google AdSense cookies</h3>
                 <p style={P_STYLE}>
                   To keep Spanchang free, we may display ads served by <strong>Google AdSense</strong> and third-party vendors. Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to this website or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve ads to users based on their visit to Spanchang and/or other sites on the Internet.
                 </p>
@@ -211,13 +221,13 @@ export function LegalPages({ page, onBackHome, onNavigatePage }: LegalPagesProps
                 </p>
               </div>
               <div style={SECTION_STYLE}>
-                <h3 style={H3_STYLE}>4. Geocoding &amp; third-party services</h3>
+                <h3 style={H3_STYLE}>5. Geocoding &amp; third-party services</h3>
                 <p style={P_STYLE}>
                   City searches that are not in the built-in town index may query the public Open-Meteo geocoding API with only the city text you type. Optional hand/face image analysis (when signed in) runs locally inside your browser—images are not uploaded to our servers.
                 </p>
               </div>
               <div style={SECTION_STYLE}>
-                <h3 style={H3_STYLE}>5. Data deletion &amp; contact</h3>
+                <h3 style={H3_STYLE}>6. Data deletion &amp; contact</h3>
                 <p style={P_STYLE}>
                   Signed-in users can delete any saved birth profile or remedy plan directly from the Account dialog. To request deletion of your account data or ask privacy questions, contact <strong>{CONTACT_EMAIL}</strong>.
                 </p>
