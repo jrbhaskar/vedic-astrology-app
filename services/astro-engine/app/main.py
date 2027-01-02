@@ -661,6 +661,93 @@ def vrats_annual(req: FestivalsRequest) -> dict:
         raise HTTPException(status_code=400, detail=f"Annual vrats calculation failed: {exc}") from exc
 
 
+from .analyzers.diksha import (
+    compute_annual_diksha_guide,
+    compute_diksha_muhurat,
+    compute_reverse_diksha_start,
+)
+
+
+class DikshaMuhuratRequest(BaseModel):
+    lineage: str = Field(default="GENERAL_VEDIC")
+    start_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    days: int = Field(default=45, ge=7, le=90)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+    specific_dates: list[str] | None = None
+    person1_nakshatra: int | None = Field(default=None, ge=0, le=26)
+    person1_rashi: int | None = Field(default=None, ge=0, le=11)
+    person2_nakshatra: int | None = Field(default=None, ge=0, le=26)
+    person2_rashi: int | None = Field(default=None, ge=0, le=11)
+
+
+class DikshaReverseRequest(BaseModel):
+    target_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    duration_days: int = Field(default=41, ge=1, le=180)
+    latitude: float = Field(default=28.6139, ge=-90.0, le=90.0)
+    longitude: float = Field(default=77.2090, ge=-180.0, le=180.0)
+    iana_timezone: str = Field(default="Asia/Kolkata")
+    method: str = Field(default="SURYA_SIDDHANTA")
+
+
+@app.post("/api/v1/diksha/muhurat")
+def diksha_muhurat(req: DikshaMuhuratRequest) -> dict:
+    try:
+        import re
+        cleaned: list[str] | None = None
+        if req.specific_dates:
+            cleaned = [d.strip() for d in req.specific_dates if re.match(r"^\d{4}-\d{2}-\d{2}$", d.strip())]
+            if not cleaned:
+                cleaned = None
+        return compute_diksha_muhurat(
+            lineage=req.lineage,
+            start_date=req.start_date,
+            days=req.days,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+            specific_dates=cleaned,
+            person1_nakshatra=req.person1_nakshatra,
+            person1_rashi=req.person1_rashi,
+            person2_nakshatra=req.person2_nakshatra,
+            person2_rashi=req.person2_rashi,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Diksha muhurat calculation failed: {exc}") from exc
+
+
+@app.post("/api/v1/diksha/annual")
+def diksha_annual(req: FestivalsRequest) -> dict:
+    try:
+        return compute_annual_diksha_guide(
+            year=req.year,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Annual Diksha guide failed: {exc}") from exc
+
+
+@app.post("/api/v1/diksha/reverse")
+def diksha_reverse(req: DikshaReverseRequest) -> dict:
+    try:
+        return compute_reverse_diksha_start(
+            target_date=req.target_date,
+            duration_days=req.duration_days,
+            lat=req.latitude,
+            lon=req.longitude,
+            iana_tz=req.iana_timezone,
+            method=req.method,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Reverse Diksha calculation failed: {exc}") from exc
+
+
 # Serve built React SPA when deployed as a unified service (./static directory present)
 from pathlib import Path
 from fastapi.responses import FileResponse

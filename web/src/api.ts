@@ -554,4 +554,111 @@ export function fetchAnnualVrats(payload: {
   });
 }
 
+export interface DikshaMuhuratResult {
+  lineage: string;
+  lineage_label: string;
+  mode: 'RANGE' | 'SPECIFIC_DATES';
+  personal_active: boolean;
+  method: string;
+  method_label: string;
+  start_date: string;
+  days_scanned: number;
+  recommended_count: number;
+  top_dates: ShubhaDatesResult['top_dates'];
+  all_dates: ShubhaDatesResult['top_dates'];
+  note: string;
+}
+
+export interface VrataDikshaItem {
+  id: string;
+  name: string;
+  tradition: string;
+  durations: string;
+  start_date: string;
+  end_date: string;
+  anchor_label: string;
+  secondary_window: string | null;
+  attire: string;
+  summary: string;
+  confirm_note: string;
+}
+
+export interface AnnualDikshaResult {
+  year: number;
+  timezone: string;
+  method: string;
+  method_label: string;
+  special_parvas: { date: string; title: string; lineage: string; note: string }[];
+  vrata_dikshas: VrataDikshaItem[];
+  grahan_note: string;
+  mantra_chakra_note: string;
+}
+
+export interface ReverseDikshaResult {
+  target_date: string;
+  duration_days: number;
+  start_date_inclusive: string;
+  start_date_exclusive: string;
+  start_weekday: string;
+  tithi: string;
+  paksha: string;
+  nakshatra: string;
+  moon_rashi: string;
+  yoga: string;
+  ayana: string;
+  abhijit: string;
+  rahu: string;
+  special_yogas: string[];
+  cautions: string[];
+  method_label: string;
+  note: string;
+}
+
+export function fetchDikshaMuhurat(payload: {
+  lineage: string;
+  start_date: string;
+  days: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+  specific_dates?: string[];
+  person1_nakshatra?: number | null;
+  person1_rashi?: number | null;
+  person2_nakshatra?: number | null;
+  person2_rashi?: number | null;
+}): Promise<DikshaMuhuratResult> {
+  return requestJson('/api/v1/diksha/muhurat', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAnnualDiksha(payload: {
+  year: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<AnnualDikshaResult> {
+  return requestJson('/api/v1/diksha/annual', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchReverseDiksha(payload: {
+  target_date: string;
+  duration_days: number;
+  latitude: number;
+  longitude: number;
+  iana_timezone: string;
+  method: 'SURYA_SIDDHANTA' | 'DRIK_GANITA';
+}): Promise<ReverseDikshaResult> {
+  return requestJson('/api/v1/diksha/reverse', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 

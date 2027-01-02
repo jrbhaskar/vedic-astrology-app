@@ -1,61 +1,63 @@
 :root {
-  /* Saffron Wall + Tear-Off Newsprint Calendar Palette */
-  --wall: #e58a2e;
-  --paper: #fafaf7;
-  --ink: #241310;
-  --on-wall: #3a1a0c;
-  --muted: #5a4636;
-  --hair: #e6d9c8;
+  /* Approved Warm Sandalwood Cream + Temple Ivory Palette */
+  --wall: #f3ebe0;
+  --paper: #fcfaf5;
+  --ink: #2a1815;
+  --on-wall: #2a1815;
+  --muted: #655040;
+  --hair: #e8dccb;
+  --sand-soft: #f5ede2;
+  --saffron-tile: #f7e6cf;
   --kumkum: #a3171d;
-  --kumkum-tint: #f7d9d3;
+  --kumkum-tint: #f8e2df;
   --tulsi: #2e6b3a;
   --turmeric: #8c6400;
-  --now-tint: #fcebd9;
-  --pc-shadow: 0 1px 0 rgba(36, 19, 16, 0.14), 0 10px 24px -18px rgba(36, 19, 16, 0.55);
+  --now-tint: #f9ecda;
+  --pc-shadow: 0 2px 6px rgba(42, 24, 21, 0.04), 0 12px 28px -18px rgba(42, 24, 21, 0.22);
 
-  /* Mapped legacy tokens so every tab inherits the unified look */
-  --bg-canvas: #e58a2e;
-  --bg-subtle: #f3ece0;
-  --bg-card: #fafaf7;
+  /* Mapped legacy tokens so every tab inherits the unified calm editorial look */
+  --bg-canvas: #f3ebe0;
+  --bg-subtle: #f5ede2;
+  --bg-card: #fcfaf5;
   --bg-elevated: #ffffff;
 
-  --ink-primary: #241310;
-  --ink-secondary: #5a4636;
-  --ink-muted: #6c5746;
+  --ink-primary: #2a1815;
+  --ink-secondary: #5c4637;
+  --ink-muted: #705a4a;
 
-  --border-subtle: #e6d9c8;
-  --border-strong: #241310;
+  --border-subtle: #e8dccb;
+  --border-strong: #2a1815;
 
   --maroon: #a3171d;
   --maroon-dark: #7d1015;
   --maroon-light: #bf2229;
-  --marigold: #e58a2e;
-  --marigold-soft: #fcebd9;
+  --marigold: #d48a34;
+  --marigold-soft: #f7e6cf;
 
   --accent: #a3171d;
   --accent-hover: #7d1015;
-  --accent-soft: #f7d9d3;
+  --accent-soft: #f8e2df;
   --accent-ink: #a3171d;
 
   /* Semantic Indicators */
   --support: #2e6b3a;
-  --support-soft: #e6f2e8;
+  --support-soft: #e4f2e8;
   --watch: #2b4c72;
   --watch-soft: #e8f0f8;
   --moderate: #8c6400;
   --moderate-soft: #fdf2d4;
   --friction: #a3171d;
-  --friction-soft: #f7d9d3;
+  --friction-soft: #f8e2df;
 
   --font-display: 'Archivo', 'Noto Sans Devanagari', 'Noto Sans Telugu', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Archivo', 'Noto Sans Devanagari', 'Noto Sans Telugu', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Archivo', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: 2px;
-  --radius-md: 0px;
-  --radius-lg: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --shadow-sm: var(--pc-shadow);
-  --shadow-md: 0 2px 0 rgba(36, 19, 16, 0.16), 0 18px 36px -22px rgba(36, 19, 16, 0.5);
+  --shadow-md: 0 4px 12px rgba(42, 24, 21, 0.06), 0 18px 36px -20px rgba(42, 24, 21, 0.25);
 }
 
 *, *::before, *::after {
@@ -1868,4 +1870,587 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------- Approved Spanchang Calm Editorial Theme: Mega-Menu, Drawer & Diksha Hub ---------------- */
+.sp-navbar-wrap {
+  position: relative;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+}
+
+.sp-nav-list {
+  gap: 2px;
+}
+
+.sp-nav-trigger {
+  padding: 0 11px !important;
+  font-size: 0.81rem !important;
+  white-space: nowrap;
+}
+
+.sp-megamenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(920px, calc(100vw - 28px));
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-top: 3px solid var(--kumkum);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px -20px rgba(42, 24, 21, 0.28);
+  padding: 20px 22px;
+  z-index: 90;
+}
+
+.sp-megamenu::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.sp-megamenu-grid {
+  display: grid;
+  gap: 18px 24px;
+}
+
+.sp-mega-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-mega-heading {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--kumkum);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.sp-mega-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-mega-tile {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: #fffdfb;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.sp-mega-tile:hover {
+  background: var(--now-tint);
+  border-color: #dec4a4;
+  color: var(--kumkum);
+  transform: translateY(-1px);
+}
+
+.sp-mega-tile-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-icon-tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--saffron-tile);
+  color: var(--kumkum);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sp-icon-tile.sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+/* Slide-Over Mobile Drawer */
+.sp-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(42, 24, 21, 0.36);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+}
+
+.sp-drawer {
+  width: min(88vw, 372px);
+  height: 100%;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 16px 0 42px -18px rgba(42, 24, 21, 0.45);
+  overflow: hidden;
+}
+
+.sp-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.sp-drawer-brand {
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.sp-drawer-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--saffron-tile);
+  color: var(--ink-secondary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sp-drawer-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-drawer-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sp-drawer-search-wrap {
+  position: relative;
+  padding: 10px 14px;
+}
+
+.sp-drawer-search-icon {
+  position: absolute;
+  left: 25px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sp-drawer-search {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: #fffdfb;
+  padding: 0 12px 0 36px;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.sp-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-drawer-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kumkum);
+  padding: 2px 4px 4px;
+}
+
+.sp-drawer-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-drawer-acc {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.sp-drawer-acc.expanded {
+  background: var(--sand-soft);
+  border-color: var(--hair);
+  padding-bottom: 6px;
+}
+
+.sp-drawer-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+  min-height: 46px;
+}
+
+.sp-drawer-row:hover {
+  background: rgba(247, 230, 207, 0.4);
+}
+
+.sp-drawer-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-drawer-sub {
+  margin-left: 26px;
+  padding-left: 14px;
+  border-left: 1.5px solid #dec9ad;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sp-drawer-sub-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.sp-drawer-sub-link:hover {
+  background: var(--paper);
+  color: var(--kumkum);
+}
+
+.sp-drawer-result {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: #fffdfb;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sp-drawer-footer {
+  padding: 11px 14px;
+  border-top: 1px solid var(--hair);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Diksha Hub Cards & Soft Surfaces */
+.sp-card {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--pc-shadow);
+}
+
+.sp-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sp-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.sp-page-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.sp-page-sub {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.sp-seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--sand-soft);
+  border: 1px solid var(--hair);
+  margin-bottom: 14px;
+}
+
+.sp-seg-btn {
+  height: 42px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sp-seg-btn.active {
+  background: #ffffff;
+  color: var(--kumkum);
+  box-shadow: 0 2px 8px -2px rgba(42, 24, 21, 0.16);
+}
+
+.sp-control-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.sp-diksha-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sp-diksha-card {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--pc-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sp-diksha-card.highlighted {
+  border-color: var(--kumkum);
+  box-shadow: 0 0 0 2px rgba(163, 23, 29, 0.18), var(--pc-shadow);
+}
+
+.sp-diksha-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sp-diksha-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.sp-diksha-tradition {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.sp-duration-pill {
+  background: var(--saffron-tile);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sp-diksha-dates {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--kumkum);
+  margin-top: 4px;
+}
+
+.sp-diksha-anchor {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.sp-diksha-alt {
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
+.sp-diksha-desc {
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  margin: 4px 0 0;
+  line-height: 1.42;
+}
+
+.sp-diksha-attire {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.sp-diksha-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sp-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--kumkum);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sp-link-btn:hover {
+  text-decoration: underline;
+}
+
+.sp-confirm-note {
+  font-size: 0.69rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.sp-reverse-card {
+  border-top: 3px solid var(--kumkum);
+}
+
+.sp-reverse-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.sp-reverse-result {
+  flex: 1 1 320px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--support-soft);
+  border: 1px solid #c3e2cc;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+@media (max-width: 1024px) {
+  .sp-diksha-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-megamenu {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .sp-diksha-grid {
+    grid-template-columns: 1fr;
+  }
+  .sp-seg-tabs {
+    grid-template-columns: 1fr;
+  }
+  .sp-card {
+    padding: 16px;
+  }
+}
+
+/* Rounder calm cards across Panchang Home & existing tabs on Sandalwood background */
+.pc-leaf,
+.pc-counter-card,
+.panel {
+  border-radius: 14px;
+}
+
 

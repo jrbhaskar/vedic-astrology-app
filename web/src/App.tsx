@@ -33,6 +33,7 @@ import { AccountModal } from './components/AccountModal';
 import { AlmanacHome } from './components/AlmanacHome';
 import { CalculatorsTab } from './components/CalculatorsTab';
 import { ConcernAnswerPanel } from './components/ConcernAnswerPanel';
+import { DikshaTab, type DikshaSubKey } from './components/DikshaTab';
 import { DrikNavBar, type AppTabKey, type NavRoute } from './components/DrikNavBar';
 import { EventsPanel } from './components/EventsPanel';
 import { ForecastsPanel } from './components/ForecastsPanel';
@@ -113,7 +114,8 @@ function statusBadgeClass(status: string): string {
 function inferMenuId(route: NavRoute): string {
   if (route.tab === 'home') return 'home';
   if (route.tab === 'muhurat') return 'muhurat';
-  if (route.tab === 'vrats') return 'festivals';
+  if (route.tab === 'diksha') return 'diksha';
+  if (route.tab === 'vrats') return 'vrats';
   if (route.tab === 'panchang') {
     if (route.panchangView === 'FESTIVALS') return 'festivals';
     if (route.panchangView === 'MONTHLY') return 'calendars';
@@ -157,12 +159,13 @@ function isPublicNavRoute(route: NavRoute, menuId: string): boolean {
     route.tab === 'home' ||
     route.tab === 'panchang' ||
     route.tab === 'muhurat' ||
+    route.tab === 'diksha' ||
     route.tab === 'vrats' ||
     route.tab === 'calculators'
   ) {
     return true;
   }
-  if (menuId === 'calendars' || menuId === 'festivals' || menuId === 'muhurat' || menuId === 'planets') {
+  if (menuId === 'calendars' || menuId === 'festivals' || menuId === 'muhurat' || menuId === 'diksha' || menuId === 'vrats' || menuId === 'planets') {
     return true;
   }
   return false;
@@ -170,7 +173,9 @@ function isPublicNavRoute(route: NavRoute, menuId: string): boolean {
 
 function describeNavRoute(route: NavRoute, menuId: string): string {
   if (menuId === 'calendars') return 'Calendars';
-  if (menuId === 'festivals') return 'Vrat & Festivals';
+  if (menuId === 'festivals') return 'Festivals & Heritage';
+  if (menuId === 'vrats') return 'Vrat & Upavas';
+  if (menuId === 'diksha') return 'Diksha Hub';
   if (menuId === 'muhurat') return 'Muhurat';
   if (menuId === 'planets') return 'Planets, Eclipses & Rashifal';
   if (menuId === 'calculators') return 'Calculators & Numerology';
@@ -188,6 +193,7 @@ function describeNavRoute(route: NavRoute, menuId: string): string {
 function routeToPath(route: NavRoute): string | null {
   if (route.tab === 'home') return '/';
   if (route.tab === 'muhurat') return '/muhurat';
+  if (route.tab === 'diksha') return '/diksha';
   if (route.tab === 'vrats') return '/vrats';
   if (route.tab === 'panchang') {
     if (route.panchangView === 'FESTIVALS') return '/festivals';
@@ -219,6 +225,7 @@ export function App() {
   const [navNonce, setNavNonce] = useState(0);
   const [panchangNavTarget, setPanchangNavTarget] = useState<PanchangNavTarget | null>(null);
   const [muhuratSub, setMuhuratSub] = useState<MuhuratSubKey>('CHOGHADIYA');
+  const [dikshaSub, setDikshaSub] = useState<DikshaSubKey>('VRATA_PLANNER');
   const [vratSub, setVratSub] = useState<VratOrHeritageKey>('EKADASHI');
   const [calcSub, setCalcSub] = useState<'RASHIFAL' | 'SKY' | 'NUMEROLOGY' | 'BABY_GHATI' | 'DUAL'>('RASHIFAL');
   const [clockNow, setClockNow] = useState(() => new Date());
@@ -270,6 +277,8 @@ export function App() {
       });
     } else if (route.tab === 'muhurat' && route.muhuratSub) {
       setMuhuratSub(route.muhuratSub);
+    } else if (route.tab === 'diksha' && route.dikshaSub) {
+      setDikshaSub(route.dikshaSub);
     } else if (route.tab === 'vrats' && route.vratSub) {
       setVratSub(route.vratSub);
     } else if (route.tab === 'calculators' && route.calcSub) {
@@ -315,8 +324,10 @@ export function App() {
         applyNavRoute({ tab: 'panchang', panchangView: 'FESTIVALS', panchangTradition: 'ALL', panchangFestFilter: 'ALL' }, 'festivals', false);
       } else if (p === '/muhurat') {
         applyNavRoute({ tab: 'muhurat', muhuratSub: 'CHOGHADIYA' }, 'muhurat', false);
+      } else if (p === '/diksha') {
+        applyNavRoute({ tab: 'diksha', dikshaSub: 'VRATA_PLANNER' }, 'diksha', false);
       } else if (p === '/vrats') {
-        applyNavRoute({ tab: 'vrats', vratSub: 'EKADASHI' }, 'festivals', false);
+        applyNavRoute({ tab: 'vrats', vratSub: 'EKADASHI' }, 'vrats', false);
       } else if (p === '/sky') {
         applyNavRoute({ tab: 'calculators', calcSub: 'SKY' }, 'planets', false);
       } else if (p === '/rashifal') {
@@ -367,8 +378,8 @@ export function App() {
         setSavedProfiles([]);
         setRemedyPlans([]);
         setMatchHistory([]);
-        setActiveTab((prev) => (prev === 'home' || prev === 'panchang' || prev === 'muhurat' || prev === 'vrats' || prev === 'calculators' ? prev : 'home'));
-        setActiveMenuId((prev) => (prev === 'home' || prev === 'panchang' || prev === 'calendars' || prev === 'muhurat' || prev === 'festivals' || prev === 'planets' || prev === 'calculators' ? prev : 'home'));
+        setActiveTab((prev) => (prev === 'home' || prev === 'panchang' || prev === 'muhurat' || prev === 'diksha' || prev === 'vrats' || prev === 'calculators' ? prev : 'home'));
+        setActiveMenuId((prev) => (prev === 'home' || prev === 'panchang' || prev === 'calendars' || prev === 'muhurat' || prev === 'diksha' || prev === 'vrats' || prev === 'festivals' || prev === 'planets' || prev === 'calculators' ? prev : 'home'));
         return;
       }
 
@@ -595,8 +606,24 @@ export function App() {
         </div>
       </header>
 
-      {/* Floating Pill Navigation Bar */}
-      <DrikNavBar activeTab={activeTab} activeMenuId={activeMenuId} isSignedIn={Boolean(fbUser)} onNavigate={handleNavRoute} />
+      {/* Floating Pill Navigation Bar & Slide-Over Mobile Drawer */}
+      <DrikNavBar
+        activeTab={activeTab}
+        activeMenuId={activeMenuId}
+        isSignedIn={Boolean(fbUser)}
+        cityName={homeCity.placeName}
+        userLabel={fbUser?.displayName || null}
+        onLoginClick={() => {
+          if (fbUser) {
+            setAccountOpen(true);
+          } else {
+            setPendingNav(null);
+            setShowSignIn(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        onNavigate={handleNavRoute}
+      />
 
       <div className="app-shell">
         {/* Birth Details Intake Panel (shown on Jyotish chart/analysis tabs) */}
@@ -926,7 +953,7 @@ export function App() {
         />
       )}
 
-      {!data && activeTab !== 'home' && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && activeTab !== 'muhurat' && activeTab !== 'vrats' && activeTab !== 'calculators' && activeTab !== 'nadi_report' && (
+      {!data && activeTab !== 'home' && activeTab !== 'matchmaking' && activeTab !== 'samudrika' && activeTab !== 'panchang' && activeTab !== 'muhurat' && activeTab !== 'diksha' && activeTab !== 'vrats' && activeTab !== 'calculators' && activeTab !== 'nadi_report' && (
         <div className="panel empty-state" style={{ marginTop: 20 }}>
           <h2>Enter birth details to generate analysis</h2>
           <p style={{ marginTop: 6 }}>
@@ -2028,6 +2055,17 @@ export function App() {
           defaultLon={homeCity.lon}
           defaultTz={homeCity.tz}
           initialSub={muhuratSub}
+          navNonce={navNonce}
+        />
+      )}
+
+      {activeTab === 'diksha' && (
+        <DikshaTab
+          defaultPlace={homeCity.placeName}
+          defaultLat={homeCity.lat}
+          defaultLon={homeCity.lon}
+          defaultTz={homeCity.tz}
+          initialSub={dikshaSub}
           navNonce={navNonce}
         />
       )}
